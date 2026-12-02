@@ -1,10 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { formatPrice, parsePrice } from "../lib/money";
+import { parsePrice, priceInput } from "../lib/money";
 
 // Editor de producto del admin, en celular y escritorio: crear un borrador, editarlo y
 // verlo actualizado en el listado. No conoce los datos del cliente: elige la primera
-// categoría y compara precios con el formato de la tienda. Entra con el admin de prueba
+// categoría y compara precios con el formato de la tienda (en la fila, el del campo). Entra con el admin de prueba
 // que crea `make seed`. Cada corrida deja su borrador (todavía no se pueden borrar).
 const EMAIL = process.env.SEED_ADMIN_EMAIL ?? "admin@example.com";
 const PASSWORD = process.env.SEED_ADMIN_PASSWORD ?? "admin-de-prueba";
@@ -28,8 +28,9 @@ async function store(page: Page): Promise<ApiStore> {
 test("crear un borrador, editarlo y verlo actualizado en el listado", async ({ page }, info) => {
   const name = `Producto e2e ${info.project.name} ${Date.now()}`;
   const { locale, currency, price_decimals } = await store(page);
-  const shown = (typed: string) =>
-    formatPrice(
+  // Lo que muestra el campo de precio de la fila para lo que se tipeó en el editor.
+  const asRowInput = (typed: string) =>
+    priceInput(
       parsePrice(typed, currency, locale, price_decimals)!,
       currency,
       locale,
@@ -87,6 +88,6 @@ test("crear un borrador, editarlo y verlo actualizado en el listado", async ({ p
   const row = page.locator(`[data-code="${code}"]:visible`);
   await expect(row).toHaveCount(1);
   await expect(row).toContainText(`${name} editado`);
-  await expect(row).toContainText(shown("52000"));
+  await expect(row.locator("[data-row-price]")).toHaveValue(asRowInput("52000"));
   await expect(row.locator("[data-status]")).toHaveAttribute("data-status", "draft");
 });
