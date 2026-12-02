@@ -1,13 +1,15 @@
 """Cliente S3 (RustFS/MinIO en local; R2 o Supabase Storage en producción)."""
 
 import json
+from collections.abc import Sequence
+from typing import Annotated
 
 import boto3
 from botocore.config import Config
-from fastapi import Request
+from fastapi import Depends, Request
 from mypy_boto3_s3 import S3Client
 
-from app.core.config import Settings
+from app.core.config import Settings, get_settings
 
 
 def create_s3_client(settings: Settings, *, read_timeout: int = 5) -> S3Client:
@@ -82,6 +84,13 @@ class ObjectStorage:
             for obj in page.get("Contents", [])
         )
 
+    def delete(self, keys: Sequence[str]) -> None:
+        """Borra esos archivos. Los que no existen se ignoran."""
+        if keys:
+            self._s3.delete_objects(
+                Bucket=self.bucket, Delete={"Objects": [{"Key": k} for k in keys]}
+            )
+
     def delete_prefix(self, prefix: str) -> int:
         """Borra todos los archivos bajo el prefijo. Devuelve cuántos borró."""
         keys = self.list_keys(prefix)
@@ -91,3 +100,11 @@ class ObjectStorage:
                 Bucket=self.bucket, Delete={"Objects": [{"Key": k} for k in batch]}
             )
         return len(keys)
+
+
+def get_storage(request: Request) -> ObjectStorage:
+    """El bucket de la app, con el cliente S3 que se abre al arrancar."""
+    return ObjectStorage(get_s3(request), get_settings(request).s3_bucket)
+
+
+Storage = Annotated[ObjectStorage, Depends(get_storage)]

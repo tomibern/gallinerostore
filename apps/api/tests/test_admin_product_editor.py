@@ -192,6 +192,7 @@ async def test_create_with_every_field(
             {"label": "L", "in_stock": True},
             {"label": "XL", "in_stock": True},
         ],
+        "images": [],
     }
 
 

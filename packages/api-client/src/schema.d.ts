@@ -379,6 +379,67 @@ export interface paths {
         patch: operations["patch_admin_product_admin_products__code__patch"];
         trace?: never;
     };
+    "/admin/products/{code}/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Product Image
+         * @description Suma una foto al final (la primera es la portada) y devuelve todas, en orden. La API
+         *     la guarda en WebP de 1600 y 400 px.
+         */
+        post: operations["upload_product_image_admin_products__code__images_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/products/{code}/images/{image_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Product Image
+         * @description Borra la foto y sus archivos. Devuelve las que quedan, en orden.
+         */
+        delete: operations["delete_product_image_admin_products__code__images__image_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/products/{code}/images/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Reorder Product Images
+         * @description Ordena las fotos según ``ids``; la primera queda de portada.
+         */
+        put: operations["reorder_product_images_admin_products__code__images_order_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -390,6 +451,36 @@ export interface components {
          * @enum {string}
          */
         AdminFilter: "all" | "stock" | "on_order" | "sold_out" | "draft" | "hidden" | "archived";
+        /**
+         * AdminImage
+         * @description Una foto de un producto como la ve el editor.
+         */
+        AdminImage: {
+            /**
+             * Id
+             * @description Identificador de la foto, para borrarla u ordenarla.
+             */
+            id: number;
+            /**
+             * Full
+             * @description Ruta de la imagen completa (lado mayor 1600 px), bajo /media.
+             */
+            full: string;
+            /**
+             * Thumb
+             * @description Ruta de la miniatura (400 px), bajo /media.
+             */
+            thumb: string;
+            /**
+             * Alt
+             * @description Texto alternativo: el nombre del producto.
+             */
+            alt: string;
+            /** Width */
+            width: number;
+            /** Height */
+            height: number;
+        };
         /** AdminOut */
         AdminOut: {
             /** Email */
@@ -445,6 +536,11 @@ export interface components {
              * @description Los talles de un producto de stock, en el orden del grupo. Vacía en un encargue.
              */
             sizes: components["schemas"]["AdminSizeAvailability"][];
+            /**
+             * Images
+             * @description Las fotos en orden: la primera es la portada.
+             */
+            images: components["schemas"]["AdminImage"][];
         };
         /**
          * AdminProductCreate
@@ -658,6 +754,14 @@ export interface components {
          * @enum {string}
          */
         Availability: "in_stock" | "on_order" | "sold_out_on_order" | "sold_out";
+        /** Body_upload_product_image_admin_products__code__images_post */
+        Body_upload_product_image_admin_products__code__images_post: {
+            /**
+             * File
+             * @description La foto: JPEG, PNG, WebP o HEIC.
+             */
+            file: string;
+        };
         /**
          * CatalogFeatures
          * @description Las funciones de la tienda que cambian el editor.
@@ -973,6 +1077,14 @@ export interface components {
              * @description El texto, en Markdown. Puede quedar vacío.
              */
             text: string;
+        };
+        /**
+         * ImageOrder
+         * @description El orden nuevo de las fotos: todos sus ids, sin repetir. La primera es la portada.
+         */
+        ImageOrder: {
+            /** Ids */
+            ids: number[];
         };
         /** ImageOut */
         ImageOut: {
@@ -2496,6 +2608,156 @@ export interface operations {
                 content?: never;
             };
             /** @description Un campo inválido: el error dice cuál (``loc``). Una categoría, colección, versión, etiqueta o talle que no existe tiene ``type`` ``unknown`` o ``unknown_size``; talles en un encargue, ``on_order_with_sizes``. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    upload_product_image_admin_products__code__images_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Requested-With"?: string | null;
+            };
+            path: {
+                code: string;
+            };
+            cookie?: {
+                admin_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_product_image_admin_products__code__images_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminImage"][];
+                };
+            };
+            /** @description Sin sesión vigente. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No hay un producto (o una foto del producto) con ese código o id. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pedido inválido (``type``): ``not_an_image``, ``too_large``, ``too_many_images`` (hasta 6) u ``order_mismatch``. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_product_image_admin_products__code__images__image_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Requested-With"?: string | null;
+            };
+            path: {
+                code: string;
+                image_id: number;
+            };
+            cookie?: {
+                admin_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminImage"][];
+                };
+            };
+            /** @description Sin sesión vigente. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No hay un producto (o una foto del producto) con ese código o id. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pedido inválido (``type``): ``not_an_image``, ``too_large``, ``too_many_images`` (hasta 6) u ``order_mismatch``. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reorder_product_images_admin_products__code__images_order_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Requested-With"?: string | null;
+            };
+            path: {
+                code: string;
+            };
+            cookie?: {
+                admin_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImageOrder"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminImage"][];
+                };
+            };
+            /** @description Sin sesión vigente. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No hay un producto (o una foto del producto) con ese código o id. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pedido inválido (``type``): ``not_an_image``, ``too_large``, ``too_many_images`` (hasta 6) u ``order_mismatch``. */
             422: {
                 headers: {
                     [name: string]: unknown;

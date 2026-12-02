@@ -120,10 +120,11 @@ async def create_admin_product(
     admin: AdminAccess,
     session: Annotated[AsyncSession, Depends(get_session)],
     store: Annotated[StoreConfig, Depends(get_store_config)],
+    settings: Annotated[Settings, Depends(get_settings)],
 ) -> AdminProduct:
     """Crea un borrador. El código lo asigna la API y no cambia nunca."""
     try:
-        return await service.create_product(session, store, body)
+        return await service.create_product(session, store, settings.media_base_url, body)
     except service.InvalidProductError as error:
         raise _as_validation_error(error) from error
 
@@ -134,9 +135,10 @@ async def get_admin_product(
     admin: AdminAccess,
     session: Annotated[AsyncSession, Depends(get_session)],
     store: Annotated[StoreConfig, Depends(get_store_config)],
+    settings: Annotated[Settings, Depends(get_settings)],
 ) -> AdminProduct:
     """Un producto en cualquier estado, para editarlo. El código no distingue mayúsculas."""
-    product = await service.admin_product(session, store, code)
+    product = await service.admin_product(session, store, settings.media_base_url, code)
     if product is None:
         raise HTTPException(status_code=404, detail="Producto no encontrado.")
     return product
@@ -153,12 +155,13 @@ async def patch_admin_product(
     admin: AdminAccess,
     session: Annotated[AsyncSession, Depends(get_session)],
     store: Annotated[StoreConfig, Depends(get_store_config)],
+    settings: Annotated[Settings, Depends(get_settings)],
 ) -> AdminProduct:
     """Edita los campos que vienen; los demás no cambian. Pasar a encargue borra los
     talles; pasar a stock, o cambiar a una categoría de otro grupo siendo de stock, deja
     todos los del grupo disponibles."""
     try:
-        product = await service.update_product(session, store, code, body)
+        product = await service.update_product(session, store, settings.media_base_url, code, body)
     except service.InvalidProductError as error:
         raise _as_validation_error(error) from error
     if product is None:

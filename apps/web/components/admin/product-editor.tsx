@@ -4,12 +4,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
+import { ProductPhotos } from "@/components/admin/product-photos";
 import { Button } from "@/components/ui/button";
 import {
   createAdminProduct,
   getAdminProduct,
   getCatalogOptions,
   updateAdminProduct,
+  type AdminImage,
   type AdminProduct,
   type CatalogOptions,
   type SaleMode,
@@ -194,8 +196,9 @@ function SizeGrid({ sizes, onToggle }: { sizes: SizeChoice[]; onToggle: (label: 
 
 /**
  * Editor de un producto: nuevo (`code` null) o existente. Carga las opciones del
- * catálogo y el producto, y guarda todo junto. Fotos, historia, estado y destacado
- * se suman en otros tickets.
+ * catálogo y el producto, y guarda todo junto. Las fotos se guardan aparte, apenas se
+ * suben; un producto nuevo se guarda como borrador antes de la primera. Historia,
+ * estado y destacado se suman en otros tickets.
  */
 export function ProductEditor({
   code,
@@ -286,14 +289,14 @@ export function ProductEditor({
     });
   }
 
-  async function save(event: React.FormEvent) {
-    event.preventDefault();
-    if (!form || status.kind === "saving") return;
+  /** Guarda el formulario. Devuelve el producto guardado, o null si no se pudo. */
+  async function persist(): Promise<AdminProduct | null> {
+    if (!form) return null;
     const prepared = productBody(form, sizes, options, priceFormat);
     if ("priceError" in prepared) {
       setErrors((current) => ({ ...current, price: prepared.priceError }));
       setStatus({ kind: "invalid" });
-      return;
+      return null;
     }
     setStatus({ kind: "saving" });
     const result = product
@@ -307,7 +310,9 @@ export function ProductEditor({
       // Un producto nuevo ya tiene código: la URL pasa a ser la de su editor. Sin
       // navegar, para no volver a cargar y perder el aviso de guardado.
       if (!product) window.history.replaceState(null, "", adminProductPath(result.data.code));
-    } else if (result.status === "invalid") {
+      return result.data;
+    }
+    if (result.status === "invalid") {
       setErrors(result.errors);
       setStatus({ kind: "invalid" });
     } else if (result.status === "unauthorized") {
@@ -315,6 +320,36 @@ export function ProductEditor({
     } else {
       setStatus({ kind: "error" });
     }
+    return null;
+  }
+
+  async function save(event: React.FormEvent) {
+    event.preventDefault();
+    if (status.kind !== "saving") await persist();
+  }
+
+  /** El código para subir fotos. Un producto nuevo se guarda antes como borrador, y para
+   * eso hacen falta el nombre y la categoría. */
+  async function ensureProduct(): Promise<string | null> {
+    if (product) return product.code;
+    if (!form?.name.trim() || !form.category) {
+      setErrors((current) => ({
+        ...current,
+        ...(form?.name.trim() ? {} : { name: t("admin.editor.error.required") }),
+        ...(form?.category ? {} : { category: t("admin.editor.error.required") }),
+      }));
+      setStatus({ kind: "invalid" });
+      return null;
+    }
+    return (await persist())?.code ?? null;
+  }
+
+  function setImages(images: AdminImage[]) {
+    setLoaded((current) =>
+      "kind" in current || !current.product
+        ? current
+        : { ...current, product: { ...current.product, images } },
+    );
   }
 
   const statusText =
@@ -495,6 +530,16 @@ export function ProductEditor({
                 {...invalidProps("description", errors.description)}
               />
             </Field>
+          </Card>
+
+          <Card title={t("admin.photos.title")}>
+            <ProductPhotos
+              code={product?.code ?? null}
+              images={product?.images ?? []}
+              ensureProduct={ensureProduct}
+              onImages={setImages}
+              onUnauthorized={toLogin}
+            />
           </Card>
 
           <Card title={t("admin.editor.availability")}>

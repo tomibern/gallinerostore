@@ -21,6 +21,7 @@ from app.modules.catalog.models import (
     SizeStatus,
     StoryItemKind,
 )
+from app.modules.media.schemas import AdminImage
 from app.modules.settings.schemas import Inquiry
 
 # Productos por página del listado, y el tope de seguridad de un pedido.
@@ -428,3 +429,4 @@ class AdminProduct(BaseModel):
             "Los talles de un producto de stock, en el orden del grupo. Vacía en un encargue."
         )
     )
+    images: list[AdminImage] = Field(description="Las fotos en orden: la primera es la portada.")

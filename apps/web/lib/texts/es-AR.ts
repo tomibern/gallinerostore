@@ -319,6 +319,31 @@ export const esAR = {
   "admin.editor.error.unknown": "Ya no existe: elegí otra opción.",
   "admin.editor.error.unknownSize": "Hay talles que no son del grupo de la categoría.",
 
+  // Fotos del producto en el editor
+  "admin.photos.title": "Fotos",
+  "admin.photos.hint":
+    "La primera es la portada. Arrastralas o usá las flechas para ordenarlas. Hasta {max} fotos.",
+  "admin.photos.add": "Agregar fotos",
+  "admin.photos.addHint": "Sacá una foto, elegila de la galería o arrastrala acá.",
+  "admin.photos.cover": "Portada",
+  "admin.photos.photo": "Foto {n}",
+  "admin.photos.moveBefore": "Mover la foto {n} antes",
+  "admin.photos.moveAfter": "Mover la foto {n} después",
+  "admin.photos.delete": "Borrar la foto {n}",
+  "admin.photos.confirmDelete": "¿Borrar esta foto?",
+  "admin.photos.preparing": "Preparando «{name}»…",
+  "admin.photos.uploading": "Subiendo «{name}»…",
+  "admin.photos.full": "Llegaste al máximo de {max} fotos.",
+  "admin.photos.needsBasics":
+    "Antes de subir fotos poné el nombre y la categoría: el producto se guarda solo como borrador.",
+  "admin.photos.error.cantOpen":
+    "No pudimos abrir «{name}» y pesa demasiado para mandarla así. Subí una captura de pantalla de la foto o la foto en JPEG.",
+  "admin.photos.error.notAnImage": "«{name}» no es una foto.",
+  "admin.photos.error.tooMany": "Un producto tiene hasta {max} fotos: no subimos las que sobraban.",
+  "admin.photos.error.tooLarge": "«{name}» pesa demasiado. Probá con otra foto.",
+  "admin.photos.error.upload": "No pudimos subir «{name}». Revisá tu conexión y probá de nuevo.",
+  "admin.photos.error.change": "No pudimos guardar el cambio. Revisá tu conexión y probá de nuevo.",
+
   // Login del admin
   "admin.login.title": "Panel de {store}",
   "admin.login.subtitle": "Solo para el administrador",

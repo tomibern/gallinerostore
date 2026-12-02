@@ -5,6 +5,7 @@
 import {
   createApiClient,
   type AdminFilter,
+  type AdminImage,
   type AdminOut,
   type AdminProduct,
   type AdminProductCreate,
@@ -33,6 +34,7 @@ import { fieldErrors, type FieldErrors } from "./admin-settings";
 
 export type {
   AdminFilter,
+  AdminImage,
   AdminOut,
   AdminProduct,
   AdminProductCreate,
@@ -262,4 +264,75 @@ export function updateAdminProduct(
     api.PATCH("/admin/products/{code}", { params: { path: { code } }, body }),
     productFieldErrors,
   );
+}
+
+export type PhotoResult =
+  | { status: "ok"; images: AdminImage[] }
+  | { status: "invalid"; reason: "not_an_image" | "too_large" | "too_many_images" | "other" }
+  | { status: "not_found" }
+  | { status: "unauthorized" }
+  | { status: "error" };
+
+function photoResult(status: number, body: unknown): PhotoResult {
+  if (status >= 200 && status < 300) return { status: "ok", images: body as AdminImage[] };
+  if (status === 401) return { status: "unauthorized" };
+  if (status === 404) return { status: "not_found" };
+  if (status === 422) {
+    const type = (body as { detail?: ValidationError[] } | null)?.detail?.[0]?.type;
+    const known = ["not_an_image", "too_large", "too_many_images"] as const;
+    const reason = known.find((value) => value === type) ?? "other";
+    return { status: "invalid", reason };
+  }
+  return { status: "error" };
+}
+
+/**
+ * Sube una foto al final de las del producto. Va con XMLHttpRequest porque fetch no
+ * informa el avance de la subida; `onProgress` recibe de 0 a 1.
+ */
+export function uploadProductImage(
+  code: string,
+  photo: Blob,
+  filename: string,
+  onProgress: (fraction: number) => void,
+): Promise<PhotoResult> {
+  return new Promise((resolve) => {
+    const body = new FormData();
+    body.append("file", photo, filename);
+    const request = new XMLHttpRequest();
+    request.open("POST", `/api/admin/products/${encodeURIComponent(code)}/images`);
+    for (const [name, value] of Object.entries(CSRF_HEADERS)) request.setRequestHeader(name, value);
+    request.responseType = "json";
+    request.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress(event.loaded / event.total);
+    };
+    request.onload = () => resolve(photoResult(request.status, request.response));
+    request.onerror = () => resolve({ status: "error" });
+    request.send(body);
+  });
+}
+
+/** Borra una foto (y sus archivos). Devuelve las que quedan. */
+export async function deleteProductImage(code: string, imageId: number): Promise<PhotoResult> {
+  try {
+    const { data, error, response } = await api.DELETE("/admin/products/{code}/images/{image_id}", {
+      params: { path: { code, image_id: imageId } },
+    });
+    return photoResult(response.status, data ?? error);
+  } catch {
+    return { status: "error" };
+  }
+}
+
+/** Ordena las fotos: la primera queda de portada. */
+export async function reorderProductImages(code: string, ids: number[]): Promise<PhotoResult> {
+  try {
+    const { data, error, response } = await api.PUT("/admin/products/{code}/images/order", {
+      params: { path: { code } },
+      body: { ids },
+    });
+    return photoResult(response.status, data ?? error);
+  } catch {
+    return { status: "error" };
+  }
 }
