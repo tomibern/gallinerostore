@@ -1645,6 +1645,87 @@
         }
       }
     },
+    "/admin/products/{code}/duplicate": {
+      "post": {
+        "tags": [
+          "admin-catalog"
+        ],
+        "summary": "Duplicate Admin Product",
+        "description": "Crea un borrador copiando el producto (« (copia)» en el nombre, código nuevo). Copia\ndatos, modo de venta, talles e historia; no copia fotos ni destacado.",
+        "operationId": "duplicate_admin_product_admin_products__code__duplicate_post",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          },
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Requested-With"
+            }
+          },
+          {
+            "name": "admin_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Admin Session"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProduct"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión vigente."
+          },
+          "404": {
+            "description": "No hay un producto con ese código."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/products/{code}/images": {
       "post": {
         "tags": [

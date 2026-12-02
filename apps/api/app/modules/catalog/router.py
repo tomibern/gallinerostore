@@ -191,3 +191,24 @@ async def delete_admin_product(
         raise HTTPException(status_code=409, detail="Solo se puede borrar un borrador.") from error
     if not deleted:
         raise HTTPException(status_code=404, detail="Producto no encontrado.")
+
+
+@admin_router.post(
+    "/products/{code}/duplicate",
+    status_code=201,
+    dependencies=[CsrfChecked],
+    responses=_NO_SESSION | _NOT_FOUND,
+)
+async def duplicate_admin_product(
+    code: str,
+    admin: AdminAccess,
+    session: Annotated[AsyncSession, Depends(get_session)],
+    store: Annotated[StoreConfig, Depends(get_store_config)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> AdminProduct:
+    """Crea un borrador copiando el producto (« (copia)» en el nombre, código nuevo). Copia
+    datos, modo de venta, talles e historia; no copia fotos ni destacado."""
+    product = await service.duplicate_product(session, store, settings.media_base_url, code)
+    if product is None:
+        raise HTTPException(status_code=404, detail="Producto no encontrado.")
+    return product
