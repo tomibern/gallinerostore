@@ -8,11 +8,13 @@ import { ProductPhotos } from "@/components/admin/product-photos";
 import { Button } from "@/components/ui/button";
 import {
   createAdminProduct,
+  deleteAdminProduct,
   getAdminProduct,
   getCatalogOptions,
   updateAdminProduct,
   type AdminImage,
   type AdminProduct,
+  type AdminProductListItem,
   type CatalogOptions,
   type SaleMode,
 } from "@/lib/admin-api";
@@ -31,10 +33,23 @@ import {
 } from "@/lib/admin-product";
 import type { FieldErrors } from "@/lib/admin-settings";
 import { currencySymbol } from "@/lib/money";
-import { t } from "@/lib/texts";
+import { t, type TextKey } from "@/lib/texts";
 import { cn } from "@/lib/utils";
 
 const SALE_MODES: SaleMode[] = ["stock", "on_order"];
+
+type ProductStatus = AdminProductListItem["status"];
+
+/** Los cambios de estado que ofrece cada estado, además de guardar (glosario, «Estado»). */
+const STATUS_ACTIONS: Record<ProductStatus, { to: ProductStatus; label: TextKey }[]> = {
+  draft: [],
+  published: [
+    { to: "hidden", label: "admin.editor.hide" },
+    { to: "archived", label: "admin.editor.archive" },
+  ],
+  hidden: [{ to: "archived", label: "admin.editor.archive" }],
+  archived: [{ to: "hidden", label: "admin.editor.unarchive" }],
+};
 
 type Loaded = { options: CatalogOptions; product: AdminProduct | null };
 type LoadState = { kind: "loading" } | { kind: "error" } | { kind: "not_found" } | Loaded;
@@ -266,6 +281,8 @@ export function ProductEditor({
   const sizes = form.saleMode === "stock" ? stockSizes(options, form, product) : [];
   const range = groupRange(options, form.category);
   const isDraft = !product || product.status === "draft";
+  const currentStatus: ProductStatus = product?.status ?? "draft";
+  const canPublish = currentStatus === "draft" || currentStatus === "hidden";
 
   function update(changes: Partial<ProductForm>) {
     setForm((current) => (current ? { ...current, ...changes } : current));
@@ -290,7 +307,7 @@ export function ProductEditor({
   }
 
   /** Guarda el formulario. Devuelve el producto guardado, o null si no se pudo. */
-  async function persist(): Promise<AdminProduct | null> {
+  async function persist(nextStatus?: ProductStatus): Promise<AdminProduct | null> {
     if (!form) return null;
     const prepared = productBody(form, sizes, options, priceFormat);
     if ("priceError" in prepared) {
@@ -299,9 +316,10 @@ export function ProductEditor({
       return null;
     }
     setStatus({ kind: "saving" });
+    const body = nextStatus ? { ...prepared.body, status: nextStatus } : prepared.body;
     const result = product
-      ? await updateAdminProduct(product.code, prepared.body)
-      : await createAdminProduct(prepared.body);
+      ? await updateAdminProduct(product.code, body)
+      : await createAdminProduct(body);
     if (result.status === "ok") {
       setErrors({});
       setStatus({ kind: "saved" });
@@ -326,6 +344,21 @@ export function ProductEditor({
   async function save(event: React.FormEvent) {
     event.preventDefault();
     if (status.kind !== "saving") await persist();
+  }
+
+  /** Guarda lo que haya en el formulario y cambia el estado en el mismo pedido. */
+  async function saveWithStatus(next: ProductStatus) {
+    if (status.kind !== "saving") await persist(next);
+  }
+
+  async function removeDraft() {
+    if (!product || !window.confirm(t("admin.editor.confirmDelete"))) return;
+    setStatus({ kind: "saving" });
+    const result = await deleteAdminProduct(product.code);
+    if (result === "ok") return router.push(ADMIN_HOME);
+    if (result === "unauthorized") return toLogin();
+    setStatus({ kind: "idle" });
+    setErrors((current) => ({ ...current, status: t("admin.editor.deleteError") }));
   }
 
   /** El código para subir fotos. Un producto nuevo se guarda antes como borrador, y para
@@ -600,7 +633,54 @@ export function ProductEditor({
             </div>
           </Card>
 
+          <Card title={t("admin.editor.status")}>
+            <p className="flex flex-col gap-1 text-sm">
+              <span data-editor-status={currentStatus} className="font-bold text-accent">
+                {t(`admin.products.status.${currentStatus}`)}
+              </span>
+              <Hint>{t(`admin.editor.statusHint.${currentStatus}`)}</Hint>
+            </p>
+            {(STATUS_ACTIONS[currentStatus].length > 0 || (product && isDraft)) && (
+              <div className="flex flex-wrap gap-2">
+                {STATUS_ACTIONS[currentStatus].map((action) => (
+                  <Button
+                    key={action.to}
+                    type="button"
+                    variant="outline"
+                    disabled={status.kind === "saving"}
+                    onClick={() => void saveWithStatus(action.to)}
+                    className="min-h-11 flex-1 px-3"
+                  >
+                    {t(action.label)}
+                  </Button>
+                ))}
+                {product && isDraft && (
+                  <Button
+                    type="button"
+                    variant="link"
+                    disabled={status.kind === "saving"}
+                    onClick={() => void removeDraft()}
+                    className="text-error"
+                  >
+                    {t("admin.editor.delete")}
+                  </Button>
+                )}
+              </div>
+            )}
+          </Card>
+
           <div className="fixed inset-x-0 bottom-0 z-10 flex flex-col gap-2 border-t border-border bg-surface px-4 pt-3 pb-5 shadow-[0_-4px_16px_rgb(0_0_0/0.08)] md:static md:border-0 md:bg-transparent md:p-0 md:shadow-none">
+            {canPublish && (
+              <Button
+                type="button"
+                size="lg"
+                disabled={status.kind === "saving"}
+                onClick={() => void saveWithStatus("published")}
+              >
+                {t("admin.editor.saveAndPublish")}
+              </Button>
+            )}
+            <FieldError id="status-error" error={errors.status} />
             <Button type="submit" variant="outline" size="lg" disabled={status.kind === "saving"}>
               {status.kind === "saving"
                 ? t("admin.editor.saving")

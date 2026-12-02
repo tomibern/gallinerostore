@@ -1568,6 +1568,81 @@
             "description": "Un campo inválido: el error dice cuál (``loc``). Una categoría, colección, versión, etiqueta o talle que no existe tiene ``type`` ``unknown`` o ``unknown_size``; talles en un encargue, ``on_order_with_sizes``."
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "admin-catalog"
+        ],
+        "summary": "Delete Admin Product",
+        "description": "Borra un borrador y sus fotos. Un producto que se publicó alguna vez no se borra.",
+        "operationId": "delete_admin_product_admin_products__code__delete",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          },
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Requested-With"
+            }
+          },
+          {
+            "name": "admin_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Admin Session"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Sin sesión vigente."
+          },
+          "404": {
+            "description": "No hay un producto con ese código."
+          },
+          "409": {
+            "description": "No es un borrador: lo que se publicó alguna vez se archiva."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/admin/products/{code}/images": {
@@ -2137,6 +2212,17 @@
             ],
             "title": "Sizes",
             "description": "Disponibilidad por talle. Solo en productos de stock."
+          },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductStatus"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Estado nuevo: borrador → publicado ↔ oculto → archivado; archivado → oculto. Nada vuelve a borrador. Publicar exige al menos una foto; archivar quita el destacado."
           }
         },
         "additionalProperties": false,
@@ -2390,6 +2476,17 @@
             ],
             "title": "Sizes",
             "description": "Disponibilidad por talle. Solo en productos de stock."
+          },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductStatus"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Estado nuevo: borrador → publicado ↔ oculto → archivado; archivado → oculto. Nada vuelve a borrador. Publicar exige al menos una foto; archivar quita el destacado."
           }
         },
         "additionalProperties": false,

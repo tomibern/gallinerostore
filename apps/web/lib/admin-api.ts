@@ -336,3 +336,20 @@ export async function reorderProductImages(code: string, ids: number[]): Promise
     return { status: "error" };
   }
 }
+
+/** Borra un borrador y sus fotos. "not_draft" si ya se publicó alguna vez. */
+export async function deleteAdminProduct(
+  code: string,
+): Promise<"ok" | "not_draft" | "unauthorized" | "error"> {
+  try {
+    const { response } = await api.DELETE("/admin/products/{code}", {
+      params: { path: { code } },
+    });
+    if (response.ok) return "ok";
+    if (response.status === 409) return "not_draft";
+    if (response.status === 401) return "unauthorized";
+    return "error";
+  } catch {
+    return "error";
+  }
+}

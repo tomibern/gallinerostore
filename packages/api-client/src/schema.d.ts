@@ -367,7 +367,11 @@ export interface paths {
         get: operations["get_admin_product_admin_products__code__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete Admin Product
+         * @description Borra un borrador y sus fotos. Un producto que se publicó alguna vez no se borra.
+         */
+        delete: operations["delete_admin_product_admin_products__code__delete"];
         options?: never;
         head?: never;
         /**
@@ -587,6 +591,8 @@ export interface components {
              * @description Disponibilidad por talle. Solo en productos de stock.
              */
             sizes?: components["schemas"]["SizeAvailabilityIn"][] | null;
+            /** @description Estado nuevo: borrador → publicado ↔ oculto → archivado; archivado → oculto. Nada vuelve a borrador. Publicar exige al menos una foto; archivar quita el destacado. */
+            status?: components["schemas"]["ProductStatus"] | null;
         };
         /** AdminProductList */
         AdminProductList: {
@@ -698,6 +704,8 @@ export interface components {
              * @description Disponibilidad por talle. Solo en productos de stock.
              */
             sizes?: components["schemas"]["SizeAvailabilityIn"][] | null;
+            /** @description Estado nuevo: borrador → publicado ↔ oculto → archivado; archivado → oculto. Nada vuelve a borrador. Publicar exige al menos una foto; archivar quita el destacado. */
+            status?: components["schemas"]["ProductStatus"] | null;
         };
         /**
          * AdminSettings
@@ -2549,6 +2557,60 @@ export interface operations {
             };
             /** @description No hay un producto con ese código. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_admin_product_admin_products__code__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Requested-With"?: string | null;
+            };
+            path: {
+                code: string;
+            };
+            cookie?: {
+                admin_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sin sesión vigente. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No hay un producto con ese código. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No es un borrador: lo que se publicó alguna vez se archiva. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
