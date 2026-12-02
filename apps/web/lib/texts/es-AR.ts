@@ -185,10 +185,14 @@ export const esAR = {
   "admin.messages.previewWith": "Con {product} ({code}), talle {size}:",
   "admin.messages.previewGeneral": "Así llega al chat:",
   "admin.messages.previewError": "No pudimos armar la vista previa.",
+  "admin.notice.empty": "No se muestra",
+  "admin.settings.empty": "Sin cargar",
+  "admin.settings.formLabel": "Contacto y mensajes",
   "admin.notice.title": "Aviso de encargue",
   "admin.notice.label": "Demora y seña",
   "admin.notice.hint": "Se muestra en los productos por encargue. Si queda vacío, no se muestra.",
   "admin.howToBuy.title": "Cómo comprar",
+  "admin.howToBuy.summary": "{topics} temas · {faq} preguntas frecuentes",
   "admin.howToBuy.hint": "Se muestra en la página «Cómo comprar», en este orden.",
   "admin.howToBuy.topics": "Temas",
   "admin.howToBuy.topic": "Tema {n}",
@@ -382,6 +386,7 @@ export const esAR = {
 
   // Orden de destacados (Contenido y ajustes)
   "admin.featured.title": "Orden de destacados",
+  "admin.featured.summary": "{count} destacados",
   "admin.featured.hint":
     "Así aparecen en la home. Arrastralos o usá las flechas. Los ocultos conservan su lugar pero no se ven hasta que los publiques.",
   "admin.featured.empty": "No hay destacados. Marcalos con la estrella en el listado de productos.",
@@ -394,6 +399,7 @@ export const esAR = {
 
   // Fotos de los carruseles de la home (Contenido y ajustes)
   "admin.slides.title": "Fotos de la home",
+  "admin.slides.summary": "{count} fotos en los carruseles",
   "admin.slides.hint":
     "Cada bloque de la home tiene su carrusel: hasta {max} fotos. Ordenalas con las flechas o arrastrándolas. Los cambios se ven en la próxima visita.",
   "admin.slides.alt": "Texto alternativo de la foto {n}",

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Collapsible } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getHowToBuy, saveHowToBuy, type HowToBuyContent } from "@/lib/admin-api";
@@ -302,40 +303,47 @@ export function HowToBuySection() {
           : null;
 
   return (
-    <form
-      onSubmit={(event) => void handleSubmit(event)}
-      noValidate
-      aria-labelledby="how-to-buy-title"
-      className="flex flex-col gap-5 bg-surface p-6"
+    <Collapsible
+      headingLevel={2}
+      title={t("admin.howToBuy.title")}
+      summary={t("admin.howToBuy.summary", {
+        topics: String(form.topics.length),
+        faq: String(form.faq.length),
+      })}
+      className="bg-surface px-4 pt-2 md:px-6"
     >
-      <div className="flex flex-col gap-1">
-        <h2 id="how-to-buy-title" className="font-display text-2xl font-bold uppercase">
-          {t("admin.howToBuy.title")}
-        </h2>
-        <span className="text-xs leading-snug text-muted">{t("admin.howToBuy.hint")}</span>
-        <span className="text-xs leading-snug text-muted">{t("admin.howToBuy.textHint")}</span>
-      </div>
-      <div className="grid items-start gap-8 lg:grid-cols-2">
-        <ItemList name="topics" items={form.topics} errors={errors} onChange={change("topics")} />
-        <ItemList name="faq" items={form.faq} errors={errors} onChange={change("faq")} />
-      </div>
-      <div className="flex flex-col items-end gap-2">
-        <Button
-          type="submit"
-          disabled={status === "saving"}
-          aria-label={status === "saving" ? undefined : t("admin.howToBuy.save")}
-        >
-          {status === "saving" ? t("admin.settings.saving") : t("admin.settings.save")}
-        </Button>
-        {message && (
-          <p
-            role={status === "saved" ? "status" : "alert"}
-            className={cn("text-sm font-semibold", status === "saved" ? "text-ok" : "text-error")}
+      <form
+        onSubmit={(event) => void handleSubmit(event)}
+        noValidate
+        aria-label={t("admin.howToBuy.title")}
+        className="flex flex-col gap-5"
+      >
+        <div className="flex flex-col gap-1">
+          <span className="text-xs leading-snug text-muted">{t("admin.howToBuy.hint")}</span>
+          <span className="text-xs leading-snug text-muted">{t("admin.howToBuy.textHint")}</span>
+        </div>
+        <div className="grid items-start gap-8 lg:grid-cols-2">
+          <ItemList name="topics" items={form.topics} errors={errors} onChange={change("topics")} />
+          <ItemList name="faq" items={form.faq} errors={errors} onChange={change("faq")} />
+        </div>
+        <div className="flex flex-col items-end gap-2">
+          <Button
+            type="submit"
+            disabled={status === "saving"}
+            aria-label={status === "saving" ? undefined : t("admin.howToBuy.save")}
           >
-            {message}
-          </p>
-        )}
-      </div>
-    </form>
+            {status === "saving" ? t("admin.settings.saving") : t("admin.settings.save")}
+          </Button>
+          {message && (
+            <p
+              role={status === "saved" ? "status" : "alert"}
+              className={cn("text-sm font-semibold", status === "saved" ? "text-ok" : "text-error")}
+            >
+              {message}
+            </p>
+          )}
+        </div>
+      </form>
+    </Collapsible>
   );
 }

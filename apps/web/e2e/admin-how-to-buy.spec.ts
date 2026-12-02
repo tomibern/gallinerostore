@@ -35,6 +35,7 @@ test("editar un tema y agregar una pregunta se ve en «Cómo comprar»", async (
   const marker = `e2e-${Date.now()}`;
 
   try {
+    await page.getByRole("button", { name: /^Cómo comprar/ }).click();
     const form = page.getByRole("form", { name: "Cómo comprar" });
     const topic = form.getByRole("group", { name: "Tema 1" });
     await topic.getByLabel("Título", { exact: true }).fill(`Tema ${marker}`);
@@ -75,6 +76,7 @@ test("un título vacío muestra el error en su campo y no se guarda", async ({ p
     (await (await page.request.get("/api/admin/settings/how-to-buy")).json()) as Content;
   const before = await content();
 
+  await page.getByRole("button", { name: /^Cómo comprar/ }).click();
   const form = page.getByRole("form", { name: "Cómo comprar" });
   await form.getByRole("button", { name: "Agregar tema" }).click();
   const added = form.getByRole("group", { name: `Tema ${before.topics.length + 1}` });
