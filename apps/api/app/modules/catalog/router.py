@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.clock import Now
 from app.core.config import Settings, StoreConfig, get_settings, get_store_config
 from app.core.db import get_session
+from app.core.storage import Storage
 from app.modules.auth.dependencies import AdminAccess, CsrfChecked
 from app.modules.catalog import service
 from app.modules.catalog.schemas import (
@@ -167,3 +168,26 @@ async def patch_admin_product(
     if product is None:
         raise HTTPException(status_code=404, detail="Producto no encontrado.")
     return product
+
+
+@admin_router.delete(
+    "/products/{code}",
+    status_code=204,
+    dependencies=[CsrfChecked],
+    responses=_NO_SESSION
+    | _NOT_FOUND
+    | {409: {"description": "No es un borrador: lo que se publicó alguna vez se archiva."}},
+)
+async def delete_admin_product(
+    code: str,
+    admin: AdminAccess,
+    session: Annotated[AsyncSession, Depends(get_session)],
+    storage: Storage,
+) -> None:
+    """Borra un borrador y sus fotos. Un producto que se publicó alguna vez no se borra."""
+    try:
+        deleted = await service.delete_product(session, storage, code)
+    except service.NotADraftError as error:
+        raise HTTPException(status_code=409, detail="Solo se puede borrar un borrador.") from error
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Producto no encontrado.")

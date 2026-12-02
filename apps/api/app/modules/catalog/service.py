@@ -9,6 +9,7 @@ from datetime import datetime
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import StoreConfig
+from app.core.storage import ObjectStorage
 from app.modules.catalog import models, repository
 from app.modules.catalog.models import (
     Availability,
@@ -490,6 +491,31 @@ class FieldProblem:
     message: str
 
 
+# Glosario, «Estado»: a dónde puede pasar cada uno. Nada vuelve a borrador.
+TRANSITIONS: dict[ProductStatus, frozenset[ProductStatus]] = {
+    ProductStatus.DRAFT: frozenset({ProductStatus.PUBLISHED}),
+    ProductStatus.PUBLISHED: frozenset({ProductStatus.HIDDEN, ProductStatus.ARCHIVED}),
+    ProductStatus.HIDDEN: frozenset({ProductStatus.PUBLISHED, ProductStatus.ARCHIVED}),
+    ProductStatus.ARCHIVED: frozenset({ProductStatus.HIDDEN}),
+}
+
+
+def _status_problems(product: Product, wanted: ProductStatus | None) -> list[FieldProblem]:
+    if wanted is None or wanted is product.status:
+        return []
+    if wanted not in TRANSITIONS[product.status]:
+        return [
+            FieldProblem(
+                ("status",),
+                "invalid_transition",
+                f"Un producto en estado «{product.status}» no puede pasar a «{wanted}».",
+            )
+        ]
+    if wanted is ProductStatus.PUBLISHED and not product.images:
+        return [FieldProblem(("status",), "no_images", "Para publicar, subí al menos una foto.")]
+    return []
+
+
 class InvalidProductError(ValueError):
     """Uno o más campos del editor no valen contra lo cargado (categoría que no existe,
     talle de otro grupo, encargue con talles…). El router lo devuelve como un 422 por campo."""
@@ -686,6 +712,7 @@ async def _save(
     groups = await repository.sizes_by_group(session)
     group = groups.get(category.size_group, []) if category else []
     problems += _size_problems(body, sale_mode, group)
+    problems += _status_problems(product, body.status)
     if problems:
         raise InvalidProductError(problems)
     assert category is not None  # sin categoría habría un problema anotado
@@ -717,6 +744,10 @@ async def _save(
     if body.price is not None:
         product.price = body.price
     product.sale_mode = sale_mode
+    if body.status is not None:
+        product.status = body.status
+        if body.status is ProductStatus.ARCHIVED:
+            product.featured = False  # archivar quita el destacado
 
     if sale_mode is SaleMode.ON_ORDER:
         product.sizes = []
@@ -769,3 +800,20 @@ async def update_product(
     if product is None:
         return None
     return await _save(session, store, media_base_url, product, body, creating=False)
+
+
+class NotADraftError(ValueError):
+    """Solo se borra un borrador: lo que se publicó alguna vez se archiva."""
+
+
+async def delete_product(session: AsyncSession, storage: ObjectStorage, code: str) -> bool:
+    """Borra un borrador con sus fotos (filas y archivos). False si no existe."""
+    product = await repository.admin_product_by_code(session, code)
+    if product is None:
+        return False
+    if product.status is not ProductStatus.DRAFT:
+        raise NotADraftError(code)
+    await repository.delete(session, product)
+    await repository.commit(session)
+    storage.delete_prefix(f"products/{product.code}/")
+    return True

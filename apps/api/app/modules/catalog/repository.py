@@ -480,5 +480,9 @@ async def tags_by_slug(session: AsyncSession, slugs: Sequence[str]) -> dict[str,
     return {tag.slug: tag for tag in tags}
 
 
+async def delete(session: AsyncSession, instance: Base) -> None:
+    await session.delete(instance)
+
+
 async def commit(session: AsyncSession) -> None:
     await session.commit()

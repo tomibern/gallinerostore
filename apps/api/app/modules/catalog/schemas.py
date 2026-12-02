@@ -377,10 +377,20 @@ class AdminProductPatch(BaseModel):
     sizes: list[SizeAvailabilityIn] | None = Field(
         default=None, description="Disponibilidad por talle. Solo en productos de stock."
     )
+    status: ProductStatus | None = Field(
+        default=None,
+        description=(
+            "Estado nuevo: borrador → publicado ↔ oculto → archivado; archivado → oculto. "
+            "Nada vuelve a borrador. Publicar exige al menos una foto; archivar quita el "
+            "destacado."
+        ),
+    )
 
     _blank_optional = field_validator("season", "description")(_blank_to_none)
 
-    @field_validator("name", "category", "collection", "sale_mode", "price", mode="before")
+    @field_validator(
+        "name", "category", "collection", "sale_mode", "price", "status", mode="before"
+    )
     @classmethod
     def _not_null(cls, value: Any) -> Any:
         """Los obligatorios se pueden omitir en un PATCH, pero no borrar."""
