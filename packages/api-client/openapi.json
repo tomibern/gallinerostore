@@ -2155,6 +2155,14 @@
             "type": "array",
             "title": "Images",
             "description": "Las fotos en orden: la primera es la portada."
+          },
+          "story": {
+            "items": {
+              "$ref": "#/components/schemas/AdminStoryItem"
+            },
+            "type": "array",
+            "title": "Story",
+            "description": "La historia del producto, en orden."
           }
         },
         "type": "object",
@@ -2172,7 +2180,8 @@
           "currency",
           "sale_mode",
           "sizes",
-          "images"
+          "images",
+          "story"
         ],
         "title": "AdminProduct",
         "description": "Un producto como lo edita el admin."
@@ -2293,6 +2302,21 @@
             ],
             "title": "Sizes",
             "description": "Disponibilidad por talle. Solo en productos de stock."
+          },
+          "story": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/StoryItemIn"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Story",
+            "description": "La historia entera, en orden: reemplaza la anterior. Hasta 3 cifras y un dato curioso; vacía, no aparece en la tienda."
           },
           "status": {
             "anyOf": [
@@ -2558,6 +2582,21 @@
             "title": "Sizes",
             "description": "Disponibilidad por talle. Solo en productos de stock."
           },
+          "story": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/StoryItemIn"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Story",
+            "description": "La historia entera, en orden: reemplaza la anterior. Hasta 3 cifras y un dato curioso; vacía, no aparece en la tienda."
+          },
           "status": {
             "anyOf": [
               {
@@ -2678,6 +2717,47 @@
         ],
         "title": "AdminSizeOut"
       },
+      "AdminStoryItem": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/StoryItemKind"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "body": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "year",
+          "title",
+          "body"
+        ],
+        "title": "AdminStoryItem"
+      },
       "Availability": {
         "type": "string",
         "enum": [
@@ -2717,13 +2797,18 @@
           "on_order": {
             "type": "boolean",
             "title": "On Order"
+          },
+          "product_story": {
+            "type": "boolean",
+            "title": "Product Story"
           }
         },
         "type": "object",
         "required": [
           "collections",
           "versions",
-          "on_order"
+          "on_order",
+          "product_story"
         ],
         "title": "CatalogFeatures",
         "description": "Las funciones de la tienda que cambian el editor."
@@ -4503,6 +4588,52 @@
         },
         "type": "object",
         "title": "StoreFeatures"
+      },
+      "StoryItemIn": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/StoryItemKind"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 9999.0,
+                "minimum": 1000.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "body": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "title"
+        ],
+        "title": "StoryItemIn",
+        "description": "Un ítem de la historia como lo carga el admin. Un hito lleva año, título y\nanécdota (``body``); una cifra, el valor en ``title`` y su texto en ``body``; un dato\ncurioso, el dato en ``title``. Las cifras y los datos curiosos no llevan año."
       },
       "StoryItemKind": {
         "type": "string",

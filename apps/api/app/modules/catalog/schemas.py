@@ -290,6 +290,11 @@ class AdminProductList(BaseModel):
 MAX_NAME_LENGTH = 200
 MAX_SEASON_LENGTH = 40
 MAX_DESCRIPTION_LENGTH = 5000
+MAX_STORY_TITLE_LENGTH = 200
+MAX_STORY_BODY_LENGTH = 2000
+MAX_STATS = 3
+MAX_FUN_FACTS = 1
+
 # Tope de seguridad del precio en la unidad menor (entra de sobra en un BIGINT).
 MAX_PRICE = 10**12
 
@@ -312,6 +317,7 @@ class CatalogFeatures(BaseModel):
     collections: bool
     versions: bool
     on_order: bool
+    product_story: bool
 
 
 class CatalogOptions(BaseModel):
@@ -348,6 +354,32 @@ def _blank_to_none(value: str | None) -> str | None:
     return value or None
 
 
+class StoryItemIn(BaseModel):
+    """Un ítem de la historia como lo carga el admin. Un hito lleva año, título y
+    anécdota (``body``); una cifra, el valor en ``title`` y su texto en ``body``; un dato
+    curioso, el dato en ``title``. Las cifras y los datos curiosos no llevan año."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: StoryItemKind
+    year: int | None = Field(default=None, ge=1000, le=9999)
+    title: Annotated[
+        str, _Trimmed, StringConstraints(min_length=1, max_length=MAX_STORY_TITLE_LENGTH)
+    ]
+    body: Annotated[str, _Trimmed, StringConstraints(max_length=MAX_STORY_BODY_LENGTH)] | None = (
+        None
+    )
+
+    _blank_body = field_validator("body")(_blank_to_none)
+
+
+class AdminStoryItem(BaseModel):
+    kind: StoryItemKind
+    year: int | None
+    title: str
+    body: str | None
+
+
 class AdminProductPatch(BaseModel):
     """Los datos del editor. En un PATCH, lo que no viene no cambia; ``null`` borra los
     opcionales (versión, temporada, descripción).
@@ -376,6 +408,13 @@ class AdminProductPatch(BaseModel):
     sale_mode: SaleMode | None = None
     sizes: list[SizeAvailabilityIn] | None = Field(
         default=None, description="Disponibilidad por talle. Solo en productos de stock."
+    )
+    story: list[StoryItemIn] | None = Field(
+        default=None,
+        description=(
+            "La historia entera, en orden: reemplaza la anterior. Hasta 3 cifras y un dato "
+            "curioso; vacía, no aparece en la tienda."
+        ),
     )
     status: ProductStatus | None = Field(
         default=None,
@@ -440,3 +479,4 @@ class AdminProduct(BaseModel):
         )
     )
     images: list[AdminImage] = Field(description="Las fotos en orden: la primera es la portada.")
+    story: list[AdminStoryItem] = Field(description="La historia del producto, en orden.")

@@ -566,6 +566,11 @@ export interface components {
              * @description Las fotos en orden: la primera es la portada.
              */
             images: components["schemas"]["AdminImage"][];
+            /**
+             * Story
+             * @description La historia del producto, en orden.
+             */
+            story: components["schemas"]["AdminStoryItem"][];
         };
         /**
          * AdminProductCreate
@@ -612,6 +617,11 @@ export interface components {
              * @description Disponibilidad por talle. Solo en productos de stock.
              */
             sizes?: components["schemas"]["SizeAvailabilityIn"][] | null;
+            /**
+             * Story
+             * @description La historia entera, en orden: reemplaza la anterior. Hasta 3 cifras y un dato curioso; vacía, no aparece en la tienda.
+             */
+            story?: components["schemas"]["StoryItemIn"][] | null;
             /** @description Estado nuevo: borrador → publicado ↔ oculto → archivado; archivado → oculto. Nada vuelve a borrador. Publicar exige al menos una foto; archivar quita el destacado. */
             status?: components["schemas"]["ProductStatus"] | null;
         };
@@ -725,6 +735,11 @@ export interface components {
              * @description Disponibilidad por talle. Solo en productos de stock.
              */
             sizes?: components["schemas"]["SizeAvailabilityIn"][] | null;
+            /**
+             * Story
+             * @description La historia entera, en orden: reemplaza la anterior. Hasta 3 cifras y un dato curioso; vacía, no aparece en la tienda.
+             */
+            story?: components["schemas"]["StoryItemIn"][] | null;
             /** @description Estado nuevo: borrador → publicado ↔ oculto → archivado; archivado → oculto. Nada vuelve a borrador. Publicar exige al menos una foto; archivar quita el destacado. */
             status?: components["schemas"]["ProductStatus"] | null;
         };
@@ -777,6 +792,16 @@ export interface components {
             /** @description En un producto de stock, in_stock u out_of_stock (se muestra tachado), aunque esté agotado; en un encargue, on_order para todos los talles de su grupo. */
             status: components["schemas"]["SizeStatus"];
         };
+        /** AdminStoryItem */
+        AdminStoryItem: {
+            kind: components["schemas"]["StoryItemKind"];
+            /** Year */
+            year: number | null;
+            /** Title */
+            title: string;
+            /** Body */
+            body: string | null;
+        };
         /**
          * Availability
          * @description Disponibilidad del producto de cara al cliente, ya calculada.
@@ -802,6 +827,8 @@ export interface components {
             versions: boolean;
             /** On Order */
             on_order: boolean;
+            /** Product Story */
+            product_story: boolean;
         };
         /**
          * CatalogOptions
@@ -1670,6 +1697,21 @@ export interface components {
              * @default true
              */
             product_story: boolean;
+        };
+        /**
+         * StoryItemIn
+         * @description Un ítem de la historia como lo carga el admin. Un hito lleva año, título y
+         *     anécdota (``body``); una cifra, el valor en ``title`` y su texto en ``body``; un dato
+         *     curioso, el dato en ``title``. Las cifras y los datos curiosos no llevan año.
+         */
+        StoryItemIn: {
+            kind: components["schemas"]["StoryItemKind"];
+            /** Year */
+            year?: number | null;
+            /** Title */
+            title: string;
+            /** Body */
+            body?: string | null;
         };
         /**
          * StoryItemKind

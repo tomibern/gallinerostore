@@ -130,7 +130,7 @@ async def test_catalog_options(client: httpx.AsyncClient, seeded: None, admin: N
     assert [v["slug"] for v in options["versions"]] == ["clasica", "moderna"]
     assert [t["slug"] for t in options["tags"]] == ["titular", "alternativa", "arquero"]
     assert options["sizes"] == {"prenda": CLOTHES, "accesorio": ["Único"]}
-    assert set(options["features"]) == {"collections", "versions", "on_order"}
+    assert set(options["features"]) == {"collections", "versions", "on_order", "product_story"}
 
 
 # --- Crear --------------------------------------------------------------------
@@ -193,6 +193,7 @@ async def test_create_with_every_field(
             {"label": "XL", "in_stock": True},
         ],
         "images": [],
+        "story": [],
     }
 
 
