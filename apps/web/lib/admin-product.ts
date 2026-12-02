@@ -39,6 +39,7 @@ export type ProductForm = {
   saleMode: SaleMode;
   sizes: SizeChoice[];
   story: StoryForm;
+  featured: boolean;
 };
 
 const emptyStory = (): StoryForm => ({ milestones: [], stats: [], funFact: "" });
@@ -123,6 +124,7 @@ export function emptyForm(options: CatalogOptions): ProductForm {
     saleMode: "stock",
     sizes: [],
     story: emptyStory(),
+    featured: false,
   };
 }
 
@@ -140,6 +142,7 @@ export function productForm(product: AdminProduct, format: PriceFormat): Product
     saleMode: product.sale_mode,
     sizes: product.sizes.map((size) => ({ label: size.label, inStock: size.in_stock })),
     story: storyForm(product.story),
+    featured: product.featured,
   };
 }
 
@@ -227,6 +230,7 @@ export function productBody(
         form.saleMode === "stock"
           ? sizes.map((size) => ({ label: size.label, in_stock: size.inStock }))
           : [],
+      featured: form.featured,
       // Con la historia apagada no se manda: guardar no borra la que tenga.
       ...(options.features.product_story ? { story: storyBody(form.story) } : {}),
     },
@@ -263,6 +267,8 @@ function productMessage(error: ValidationError): string {
       return t("admin.editor.error.noImages");
     case "invalid_transition":
       return t("admin.editor.error.invalidTransition");
+    case "archived":
+      return t("admin.editor.featuredArchived");
     case "too_many_stats":
       return t("admin.story.error.tooManyStats", { max: String(MAX_STATS) });
     case "too_many_fun_facts":

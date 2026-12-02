@@ -318,7 +318,14 @@ export function ProductEditor({
       return null;
     }
     setStatus({ kind: "saving" });
-    const body = nextStatus ? { ...prepared.body, status: nextStatus } : prepared.body;
+    // Archivar quita el destacado: no se manda la marca que tenga el formulario.
+    const body = nextStatus
+      ? {
+          ...prepared.body,
+          status: nextStatus,
+          ...(nextStatus === "archived" ? { featured: false } : {}),
+        }
+      : prepared.body;
     const result = product
       ? await updateAdminProduct(product.code, body)
       : await createAdminProduct(body);
@@ -667,6 +674,23 @@ export function ProductEditor({
               </span>
               <Hint>{t(`admin.editor.statusHint.${currentStatus}`)}</Hint>
             </p>
+            {currentStatus !== "archived" && (
+              <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3 border-t border-border pt-3 text-sm font-semibold">
+                <span className="flex flex-col gap-0.5">
+                  {t("admin.editor.featured")}
+                  <Hint>{t("admin.editor.featuredHint")}</Hint>
+                </span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  data-featured-switch=""
+                  checked={form.featured}
+                  onChange={(event) => update({ featured: event.target.checked })}
+                  className="size-6 shrink-0 accent-primary"
+                />
+              </label>
+            )}
+            <FieldError id="featured-error" error={errors.featured} />
             {(STATUS_ACTIONS[currentStatus].length > 0 || (product && isDraft)) && (
               <div className="flex flex-wrap gap-2">
                 {STATUS_ACTIONS[currentStatus].map((action) => (

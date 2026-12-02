@@ -258,6 +258,7 @@ export const esAR = {
   "admin.products.priceSaving": "Guardando…",
   "admin.products.priceSaved": "Guardado",
   "admin.products.priceError": "Revisá el precio",
+  "admin.products.toggleFeatured": "Destacar {name} en la home",
   "admin.products.duplicate": "Duplicar",
   "admin.products.duplicateOf": "Duplicar {name}",
   "admin.products.duplicateError":
@@ -336,6 +337,10 @@ export const esAR = {
   "admin.editor.status": "Estado",
   "admin.editor.saveAndPublish": "Guardar y publicar",
   "admin.editor.duplicate": "Duplicar",
+  "admin.editor.featured": "Destacado en la home",
+  "admin.editor.featuredHint":
+    "Un destacado nuevo va al final. El orden se cambia en Contenido y ajustes.",
+  "admin.editor.featuredArchived": "Un producto archivado no se destaca.",
   "admin.editor.duplicateError":
     "No pudimos duplicar el producto. Revisá tu conexión y probá de nuevo.",
   "admin.editor.hide": "Ocultar",
@@ -374,6 +379,18 @@ export const esAR = {
   "admin.story.error.tooManyStats": "Hasta {max} cifras.",
   "admin.story.error.tooManyFunFacts": "Un solo dato curioso.",
   "admin.story.error.year": "Escribí el año con cuatro números, por ejemplo 1986.",
+
+  // Orden de destacados (Contenido y ajustes)
+  "admin.featured.title": "Orden de destacados",
+  "admin.featured.hint":
+    "Así aparecen en la home. Arrastralos o usá las flechas. Los ocultos conservan su lugar pero no se ven hasta que los publiques.",
+  "admin.featured.empty": "No hay destacados. Marcalos con la estrella en el listado de productos.",
+  "admin.featured.loadError":
+    "No pudimos cargar los destacados. Revisá tu conexión y probá de nuevo.",
+  "admin.featured.moveUp": "Subir {name}",
+  "admin.featured.moveDown": "Bajar {name}",
+  "admin.featured.save": "Guardar orden de destacados",
+  "admin.featured.changed": "Cambió la lista de destacados: la volvimos a cargar. Ordená de nuevo.",
 
   // Fotos del producto en el editor
   "admin.photos.title": "Fotos",
