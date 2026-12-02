@@ -51,6 +51,7 @@ from app.modules.catalog.schemas import (
     ProductSizeOut,
     StoryItemOut,
 )
+from app.modules.media.admin_service import images_out
 from app.modules.metrics import service as metrics
 from app.modules.settings import service as settings_service
 from app.modules.settings.models import MessageCase
@@ -559,7 +560,7 @@ async def catalog_options(session: AsyncSession, store: StoreConfig) -> CatalogO
     )
 
 
-def _admin_product_out(product: Product, store: StoreConfig) -> AdminProduct:
+def _admin_product_out(product: Product, store: StoreConfig, media_base_url: str) -> AdminProduct:
     tags = sorted(product.tags, key=lambda tag: (tag.sort_order, tag.id))
     return AdminProduct(
         code=product.code,
@@ -578,15 +579,16 @@ def _admin_product_out(product: Product, store: StoreConfig) -> AdminProduct:
             AdminSizeAvailability(label=size.label, in_stock=status is SizeStatus.IN_STOCK)
             for size, status in _own_sizes(product)
         ],
+        images=images_out(product.images, media_base_url),
     )
 
 
 async def admin_product(
-    session: AsyncSession, store: StoreConfig, code: str
+    session: AsyncSession, store: StoreConfig, media_base_url: str, code: str
 ) -> AdminProduct | None:
     """Un producto en cualquier estado, como lo edita el admin; None si no existe."""
     product = await repository.admin_product_by_code(session, code)
-    return _admin_product_out(product, store) if product else None
+    return _admin_product_out(product, store, media_base_url) if product else None
 
 
 @dataclass
@@ -659,6 +661,7 @@ def _size_problems(
 async def _save(
     session: AsyncSession,
     store: StoreConfig,
+    media_base_url: str,
     product: Product,
     body: AdminProductPatch,
     *,
@@ -698,6 +701,8 @@ async def _save(
     if body.name is not None:
         product.name = body.name
         product.slug = slugify(body.name)
+        for image in product.images:  # el texto alternativo es el nombre
+            image.alt = body.name
     product.category = category
     if collection is not None:
         product.collection = collection
@@ -729,11 +734,11 @@ async def _save(
     if creating:
         repository.add(session, product)
     await repository.commit(session)
-    return _admin_product_out(product, store)
+    return _admin_product_out(product, store, media_base_url)
 
 
 async def create_product(
-    session: AsyncSession, store: StoreConfig, body: AdminProductCreate
+    session: AsyncSession, store: StoreConfig, media_base_url: str, body: AdminProductCreate
 ) -> AdminProduct:
     """Un producto nuevo: un borrador con el código ya asignado (no cambia nunca)."""
     product = Product(
@@ -746,16 +751,21 @@ async def create_product(
         version=None,
         tags=[],
         sizes=[],
+        images=[],
     )
-    return await _save(session, store, product, body, creating=True)
+    return await _save(session, store, media_base_url, product, body, creating=True)
 
 
 async def update_product(
-    session: AsyncSession, store: StoreConfig, code: str, body: AdminProductPatch
+    session: AsyncSession,
+    store: StoreConfig,
+    media_base_url: str,
+    code: str,
+    body: AdminProductPatch,
 ) -> AdminProduct | None:
     """Edita los datos, el modo de venta y los talles de un producto; None si no existe.
     El código no se edita."""
     product = await repository.admin_product_by_code(session, code)
     if product is None:
         return None
-    return await _save(session, store, product, body, creating=False)
+    return await _save(session, store, media_base_url, product, body, creating=False)

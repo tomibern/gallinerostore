@@ -1569,6 +1569,269 @@
           }
         }
       }
+    },
+    "/admin/products/{code}/images": {
+      "post": {
+        "tags": [
+          "admin-media"
+        ],
+        "summary": "Upload Product Image",
+        "description": "Suma una foto al final (la primera es la portada) y devuelve todas, en orden. La API\nla guarda en WebP de 1600 y 400 px.",
+        "operationId": "upload_product_image_admin_products__code__images_post",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          },
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Requested-With"
+            }
+          },
+          {
+            "name": "admin_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Admin Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_product_image_admin_products__code__images_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminImage"
+                  },
+                  "title": "Response Upload Product Image Admin Products  Code  Images Post"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión vigente."
+          },
+          "404": {
+            "description": "No hay un producto (o una foto del producto) con ese código o id."
+          },
+          "422": {
+            "description": "Pedido inválido (``type``): ``not_an_image``, ``too_large``, ``too_many_images`` (hasta 6) u ``order_mismatch``."
+          }
+        }
+      }
+    },
+    "/admin/products/{code}/images/{image_id}": {
+      "delete": {
+        "tags": [
+          "admin-media"
+        ],
+        "summary": "Delete Product Image",
+        "description": "Borra la foto y sus archivos. Devuelve las que quedan, en orden.",
+        "operationId": "delete_product_image_admin_products__code__images__image_id__delete",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          },
+          {
+            "name": "image_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Image Id"
+            }
+          },
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Requested-With"
+            }
+          },
+          {
+            "name": "admin_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Admin Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminImage"
+                  },
+                  "title": "Response Delete Product Image Admin Products  Code  Images  Image Id  Delete"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión vigente."
+          },
+          "404": {
+            "description": "No hay un producto (o una foto del producto) con ese código o id."
+          },
+          "422": {
+            "description": "Pedido inválido (``type``): ``not_an_image``, ``too_large``, ``too_many_images`` (hasta 6) u ``order_mismatch``."
+          }
+        }
+      }
+    },
+    "/admin/products/{code}/images/order": {
+      "put": {
+        "tags": [
+          "admin-media"
+        ],
+        "summary": "Reorder Product Images",
+        "description": "Ordena las fotos según ``ids``; la primera queda de portada.",
+        "operationId": "reorder_product_images_admin_products__code__images_order_put",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          },
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Requested-With"
+            }
+          },
+          {
+            "name": "admin_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Admin Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImageOrder"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminImage"
+                  },
+                  "title": "Response Reorder Product Images Admin Products  Code  Images Order Put"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión vigente."
+          },
+          "404": {
+            "description": "No hay un producto (o una foto del producto) con ese código o id."
+          },
+          "422": {
+            "description": "Pedido inválido (``type``): ``not_an_image``, ``too_large``, ``too_many_images`` (hasta 6) u ``order_mismatch``."
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1586,6 +1849,49 @@
         ],
         "title": "AdminFilter",
         "description": "Filtro del listado del admin. Los de sección y «agotados» dejan afuera a los\narchivados, igual que «todos»; los de estado traen solo ese estado."
+      },
+      "AdminImage": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id",
+            "description": "Identificador de la foto, para borrarla u ordenarla."
+          },
+          "full": {
+            "type": "string",
+            "title": "Full",
+            "description": "Ruta de la imagen completa (lado mayor 1600 px), bajo /media."
+          },
+          "thumb": {
+            "type": "string",
+            "title": "Thumb",
+            "description": "Ruta de la miniatura (400 px), bajo /media."
+          },
+          "alt": {
+            "type": "string",
+            "title": "Alt",
+            "description": "Texto alternativo: el nombre del producto."
+          },
+          "width": {
+            "type": "integer",
+            "title": "Width"
+          },
+          "height": {
+            "type": "integer",
+            "title": "Height"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "full",
+          "thumb",
+          "alt",
+          "width",
+          "height"
+        ],
+        "title": "AdminImage",
+        "description": "Una foto de un producto como la ve el editor."
       },
       "AdminOut": {
         "properties": {
@@ -1685,6 +1991,14 @@
             "type": "array",
             "title": "Sizes",
             "description": "Los talles de un producto de stock, en el orden del grupo. Vacía en un encargue."
+          },
+          "images": {
+            "items": {
+              "$ref": "#/components/schemas/AdminImage"
+            },
+            "type": "array",
+            "title": "Images",
+            "description": "Las fotos en orden: la primera es la portada."
           }
         },
         "type": "object",
@@ -1701,7 +2015,8 @@
           "price",
           "currency",
           "sale_mode",
-          "sizes"
+          "sizes",
+          "images"
         ],
         "title": "AdminProduct",
         "description": "Un producto como lo edita el admin."
@@ -2195,6 +2510,21 @@
         ],
         "title": "Availability",
         "description": "Disponibilidad del producto de cara al cliente, ya calculada."
+      },
+      "Body_upload_product_image_admin_products__code__images_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "description": "La foto: JPEG, PNG, WebP o HEIC."
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_product_image_admin_products__code__images_post"
       },
       "CatalogFeatures": {
         "properties": {
@@ -2829,6 +3159,23 @@
         ],
         "title": "HowToBuyTopic",
         "description": "Un tema de «Cómo comprar» (pagos, envíos…): título y texto. Se guarda como un\n``##`` cada uno."
+      },
+      "ImageOrder": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ids"
+        ],
+        "title": "ImageOrder",
+        "description": "El orden nuevo de las fotos: todos sus ids, sin repetir. La primera es la portada."
       },
       "ImageOut": {
         "properties": {

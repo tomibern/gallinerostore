@@ -56,6 +56,7 @@ export type AdminProductList = Schemas["AdminProductList"];
 export type AdminProductListItem = Schemas["AdminProductListItem"];
 export type CatalogOptions = Schemas["CatalogOptions"];
 export type AdminProduct = Schemas["AdminProduct"];
+export type AdminImage = Schemas["AdminImage"];
 export type AdminProductCreate = Schemas["AdminProductCreate"];
 export type AdminProductPatch = Schemas["AdminProductPatch"];
 export type SaleMode = Schemas["SaleMode"];
