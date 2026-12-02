@@ -350,6 +350,31 @@ export const esAR = {
   "admin.editor.statusHint.archived":
     "No se ve en la tienda ni en «Todos». Desarchivalo para recuperarlo (queda oculto).",
 
+  // Historia del producto en el editor (el título es «product.story.title»)
+  "admin.story.hint": "Opcional. Si la dejás vacía, no aparece en la tienda.",
+  "admin.story.milestones": "Hitos",
+  "admin.story.milestonesHint": "Año, título y la anécdota que se lee al dar vuelta la tarjeta.",
+  "admin.story.milestone": "Hito {n}",
+  "admin.story.year": "Año",
+  "admin.story.milestoneTitle": "Título",
+  "admin.story.milestoneBody": "Anécdota",
+  "admin.story.addMilestone": "+ Agregar hito",
+  "admin.story.moveUp": "Subir el hito {n}",
+  "admin.story.moveDown": "Bajar el hito {n}",
+  "admin.story.removeMilestone": "Borrar el hito {n}",
+  "admin.story.stats": "En números",
+  "admin.story.statsHint": "Hasta {max} cifras: el valor y qué significa.",
+  "admin.story.stat": "Cifra {n}",
+  "admin.story.statValue": "Valor",
+  "admin.story.statText": "Texto",
+  "admin.story.addStat": "+ Agregar cifra",
+  "admin.story.removeStat": "Borrar la cifra {n}",
+  "admin.story.funFact": "¿Sabías que…?",
+  "admin.story.funFactHint": "Un dato curioso. Opcional.",
+  "admin.story.error.tooManyStats": "Hasta {max} cifras.",
+  "admin.story.error.tooManyFunFacts": "Un solo dato curioso.",
+  "admin.story.error.year": "Escribí el año con cuatro números, por ejemplo 1986.",
+
   // Fotos del producto en el editor
   "admin.photos.title": "Fotos",
   "admin.photos.hint":

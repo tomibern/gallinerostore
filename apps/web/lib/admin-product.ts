@@ -12,6 +12,18 @@ import { t } from "./texts";
 
 export type PriceFormat = { currency: string; locale: string; decimals: number };
 
+/** Un hito de la historia: año, título y anécdota. `key` solo sirve para la lista. */
+export type MilestoneForm = { key: number; year: string; title: string; body: string };
+/** Una cifra de la historia: el valor («3») y su texto («títulos con esta camiseta»). */
+export type StatForm = { key: number; value: string; text: string };
+
+export type StoryForm = { milestones: MilestoneForm[]; stats: StatForm[]; funFact: string };
+
+export const MAX_STATS = 3;
+
+let storyKey = 0;
+export const nextStoryKey = () => ++storyKey;
+
 /** Un talle del formulario: disponible o sin stock. */
 export type SizeChoice = { label: string; inStock: boolean };
 
@@ -26,7 +38,76 @@ export type ProductForm = {
   price: string;
   saleMode: SaleMode;
   sizes: SizeChoice[];
+  story: StoryForm;
 };
+
+const emptyStory = (): StoryForm => ({ milestones: [], stats: [], funFact: "" });
+
+/** La historia del producto como se edita: hitos en orden, cifras y el dato curioso. */
+export function storyForm(story: AdminProduct["story"]): StoryForm {
+  const form = emptyStory();
+  for (const item of story) {
+    if (item.kind === "milestone") {
+      form.milestones.push({
+        key: nextStoryKey(),
+        year: item.year === null ? "" : String(item.year),
+        title: item.title,
+        body: item.body ?? "",
+      });
+    } else if (item.kind === "stat") {
+      form.stats.push({ key: nextStoryKey(), value: item.title, text: item.body ?? "" });
+    } else {
+      form.funFact = item.title;
+    }
+  }
+  return form;
+}
+
+type StoryItemIn = NonNullable<AdminProductPatch["story"]>[number];
+
+/**
+ * La historia para la API, en orden: hitos, cifras y el dato curioso (si tiene texto).
+ * Los hitos y las cifras vacíos del todo se descartan. La posición de cada ítem en esta
+ * lista es la del `loc` de sus errores (`storyIndex`).
+ */
+export function storyBody(story: StoryForm): StoryItemIn[] {
+  const milestones = story.milestones
+    .filter((m) => m.year.trim() || m.title.trim() || m.body.trim())
+    .map((m) => {
+      const year = m.year.trim();
+      return {
+        kind: "milestone" as const,
+        year: /^\d+$/.test(year) ? Number(year) : null,
+        title: m.title,
+        body: m.body || null,
+      };
+    });
+  const stats = story.stats
+    .filter((s) => s.value.trim() || s.text.trim())
+    .map((s) => ({ kind: "stat" as const, year: null, title: s.value, body: s.text || null }));
+  const fact = story.funFact.trim()
+    ? [{ kind: "fun_fact" as const, year: null, title: story.funFact, body: null }]
+    : [];
+  return [...milestones, ...stats, ...fact];
+}
+
+/** Dónde queda cada ítem del formulario en `storyBody`, para ubicar sus errores. */
+export function storyIndex(story: StoryForm): {
+  milestones: Map<number, number>;
+  stats: Map<number, number>;
+  funFact: number;
+} {
+  let next = 0;
+  const milestones = new Map<number, number>();
+  for (const m of story.milestones) {
+    if (m.year.trim() || m.title.trim() || m.body.trim()) milestones.set(m.key, next++);
+  }
+  const stats = new Map<number, number>();
+  for (const s of story.stats) {
+    if (s.value.trim() || s.text.trim()) stats.set(s.key, next++);
+  }
+  return { milestones, stats, funFact: next };
+}
 
 /** El formulario de un producto nuevo: de stock, en la colección por defecto. */
 export function emptyForm(options: CatalogOptions): ProductForm {
@@ -41,6 +122,7 @@ export function emptyForm(options: CatalogOptions): ProductForm {
     price: "",
     saleMode: "stock",
     sizes: [],
+    story: emptyStory(),
   };
 }
 
@@ -57,6 +139,7 @@ export function productForm(product: AdminProduct, format: PriceFormat): Product
     price: priceInput(product.price, format.currency, format.locale, format.decimals),
     saleMode: product.sale_mode,
     sizes: product.sizes.map((size) => ({ label: size.label, inStock: size.in_stock })),
+    story: storyForm(product.story),
   };
 }
 
@@ -144,6 +227,8 @@ export function productBody(
         form.saleMode === "stock"
           ? sizes.map((size) => ({ label: size.label, in_stock: size.inStock }))
           : [],
+      // Con la historia apagada no se manda: guardar no borra la que tenga.
+      ...(options.features.product_story ? { story: storyBody(form.story) } : {}),
     },
   };
 }
@@ -155,6 +240,8 @@ export function productBody(
  */
 export function productFieldKey(loc: ValidationError["loc"]): string {
   const path = loc.filter((part) => part !== "body");
+  // Un ítem de la historia: «story.2.year» (la posición es la de `storyBody`).
+  if (path[0] === "story" && path.length >= 3) return path.slice(0, 3).join(".");
   return String(path[0] ?? "");
 }
 
@@ -176,6 +263,10 @@ function productMessage(error: ValidationError): string {
       return t("admin.editor.error.noImages");
     case "invalid_transition":
       return t("admin.editor.error.invalidTransition");
+    case "too_many_stats":
+      return t("admin.story.error.tooManyStats", { max: String(MAX_STATS) });
+    case "too_many_fun_facts":
+      return t("admin.story.error.tooManyFunFacts");
     case "less_than_equal":
     case "greater_than_equal":
     case "int_parsing":
@@ -189,7 +280,9 @@ function productMessage(error: ValidationError): string {
 export function productFieldErrors(detail: ValidationError[]): FieldErrors {
   const errors: FieldErrors = {};
   for (const error of detail) {
-    errors[productFieldKey(error.loc)] ??= productMessage(error);
+    const key = productFieldKey(error.loc);
+    const isYear = key.startsWith("story.") && key.endsWith(".year") && error.type !== "missing";
+    errors[key] ??= isYear ? t("admin.story.error.year") : productMessage(error);
   }
   return errors;
 }

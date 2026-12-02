@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
 import { ProductPhotos } from "@/components/admin/product-photos";
+import { ProductStoryFields } from "@/components/admin/product-story-fields";
 import { Button } from "@/components/ui/button";
 import {
   createAdminProduct,
@@ -624,6 +625,14 @@ export function ProductEditor({
             )}
             <FieldError id="sizes-error" error={errors.sizes ?? errors.sale_mode} />
           </Card>
+
+          {options.features.product_story && (
+            <ProductStoryFields
+              story={form.story}
+              errors={errors}
+              onChange={(story) => update({ story })}
+            />
+          )}
         </div>
 
         <div className="flex flex-col gap-3 md:sticky md:top-6 md:w-[340px] md:shrink-0 md:gap-4">
