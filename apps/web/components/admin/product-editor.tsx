@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import {
   createAdminProduct,
   deleteAdminProduct,
+  duplicateAdminProduct,
   getAdminProduct,
   getCatalogOptions,
   updateAdminProduct,
@@ -351,6 +352,14 @@ export function ProductEditor({
     if (status.kind !== "saving") await persist(next);
   }
 
+  async function duplicate() {
+    if (!product || status.kind === "saving") return;
+    const result = await duplicateAdminProduct(product.code);
+    if (result.status === "ok") return router.push(adminProductPath(result.data.code));
+    if (result.status === "unauthorized") return toLogin();
+    setErrors((current) => ({ ...current, status: t("admin.editor.duplicateError") }));
+  }
+
   async function removeDraft() {
     if (!product || !window.confirm(t("admin.editor.confirmDelete"))) return;
     setStatus({ kind: "saving" });
@@ -430,6 +439,15 @@ export function ProductEditor({
           >
             {t("admin.editor.viewInStore")}
           </a>
+        )}
+        {product && (
+          <button
+            type="button"
+            onClick={() => void duplicate()}
+            className="min-h-10 border border-accent bg-surface px-3 text-sm font-semibold text-accent hover:bg-bg"
+          >
+            {t("admin.editor.duplicate")}
+          </button>
         )}
       </div>
 

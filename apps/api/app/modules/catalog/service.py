@@ -29,6 +29,7 @@ from app.modules.catalog.models import (
 )
 from app.modules.catalog.repository import AdminListingQuery, Filter, ListingQuery
 from app.modules.catalog.schemas import (
+    MAX_NAME_LENGTH,
     AdminProduct,
     AdminProductCreate,
     AdminProductList,
@@ -817,3 +818,48 @@ async def delete_product(session: AsyncSession, storage: ObjectStorage, code: st
     await repository.commit(session)
     storage.delete_prefix(f"products/{product.code}/")
     return True
+
+
+COPY_SUFFIX = " (copia)"
+
+
+async def duplicate_product(
+    session: AsyncSession, store: StoreConfig, media_base_url: str, code: str
+) -> AdminProduct | None:
+    """Un borrador nuevo, con código propio, copia de otro producto: datos, modo de venta,
+    talles con su disponibilidad e historia. Sin fotos ni destacado. None si no existe."""
+    source = await repository.admin_product_by_code(session, code)
+    if source is None:
+        return None
+    name = source.name[: MAX_NAME_LENGTH - len(COPY_SUFFIX)] + COPY_SUFFIX
+    copy = Product(
+        code=await new_product_code(session, store.store.code_prefix),
+        name=name,
+        slug=slugify(name),
+        description=source.description,
+        category=source.category,
+        collection=source.collection,
+        version=source.version,
+        season=source.season,
+        sale_mode=source.sale_mode,
+        price=source.price,
+        status=ProductStatus.DRAFT,
+        featured=False,
+        sort_order=0,
+        tags=list(source.tags),
+        sizes=[ProductSize(size=row.size, in_stock=row.in_stock) for row in source.sizes],
+        story_items=[
+            ProductStoryItem(
+                kind=item.kind,
+                year=item.year,
+                title=item.title,
+                body=item.body,
+                sort_order=item.sort_order,
+            )
+            for item in source.story_items
+        ],
+        images=[],
+    )
+    repository.add(session, copy)
+    await repository.commit(session)
+    return _admin_product_out(copy, store, media_base_url)

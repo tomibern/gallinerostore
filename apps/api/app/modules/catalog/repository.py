@@ -438,7 +438,7 @@ async def flush(session: AsyncSession) -> None:
 
 async def admin_product_by_code(session: AsyncSession, code: str) -> Product | None:
     """El producto con ese código (sin distinguir mayúsculas), en cualquier estado, con
-    categoría, colección, versión, etiquetas, talles y fotos ya cargados."""
+    categoría, colección, versión, etiquetas, talles, fotos e historia ya cargados."""
     stmt = (
         select(Product)
         .where(func.lower(Product.code) == code.lower())
@@ -446,6 +446,7 @@ async def admin_product_by_code(session: AsyncSession, code: str) -> Product | N
             selectinload(Product.sizes).joinedload(ProductSize.size),
             selectinload(Product.tags),
             selectinload(Product.images),
+            selectinload(Product.story_items),
             joinedload(Product.category),
             joinedload(Product.collection),
             joinedload(Product.version),
