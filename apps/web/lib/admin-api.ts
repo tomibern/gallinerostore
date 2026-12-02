@@ -353,3 +353,10 @@ export async function deleteAdminProduct(
     return "error";
   }
 }
+
+/** Crea un borrador copiando el producto (sin fotos ni destacado). */
+export function duplicateAdminProduct(code: string): Promise<ApiResult<AdminProduct>> {
+  return withFieldErrors(
+    api.POST("/admin/products/{code}/duplicate", { params: { path: { code } } }),
+  );
+}

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { formatPrice } from "../lib/money";
+import { priceInput } from "../lib/money";
 
 // Listado de productos del admin, en celular (tarjetas) y escritorio (tabla). No conoce
 // los datos del cliente: compara lo que se ve con lo que devuelve la API, y reconoce
@@ -82,8 +82,9 @@ test("muestra los productos que devuelve la API, con sus datos", async ({ page }
     const row = page.locator(`[data-code="${item.code}"]:visible`);
     await expect(row).toContainText(item.name);
     await expect(row).toContainText(item.code);
-    await expect(row).toContainText(
-      formatPrice(item.price, item.currency, store.locale, store.price_decimals),
+    // El precio se edita en la fila: el campo muestra el de la API, sin el símbolo.
+    await expect(row.locator("[data-row-price]")).toHaveValue(
+      priceInput(item.price, item.currency, store.locale, store.price_decimals),
     );
     await expect(row.locator("[data-status]")).toHaveAttribute("data-status", item.status);
     const soldOut = item.availability === "sold_out" || item.availability === "sold_out_on_order";

@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
+  duplicateAdminProduct,
   getAdminProducts,
   updateAdminProduct,
   type AdminFilter,
@@ -24,7 +25,7 @@ import {
 } from "@/lib/admin-products";
 import { DEFAULT_PAGE_SIZE as PAGE_SIZE, MAX_SEARCH_LENGTH } from "@/lib/listing";
 import { formatCount } from "@/lib/metrics-format";
-import { formatPrice } from "@/lib/money";
+import { currencySymbol, parsePrice, priceInput } from "@/lib/money";
 import { t } from "@/lib/texts";
 import { cn } from "@/lib/utils";
 
@@ -36,9 +37,120 @@ type LoadedPage = { items: AdminProductListItem[]; hasMore: boolean; total: numb
 type PageResult = { key: string; loaded: LoadedPage | null };
 
 export type PriceFormat = { locale: string; decimals: number };
-type Price = (product: AdminProductListItem) => string;
+type Price = (product: AdminProductListItem) => React.ReactNode;
 type ProductStatus = AdminProductListItem["status"];
 type OnStatus = (product: AdminProductListItem, status: ProductStatus) => void;
+type OnDuplicate = (product: AdminProductListItem) => void;
+
+/**
+ * El precio editable en la fila: se tipea en la moneda y se guarda al salir del campo
+ * (o con Enter), con el mismo PATCH y la misma conversión que el editor (ADR 0002).
+ */
+function PriceCell({
+  product,
+  format,
+  onSaved,
+  onUnauthorized,
+}: {
+  product: AdminProductListItem;
+  format: PriceFormat;
+  onSaved: (code: string, price: number) => void;
+  onUnauthorized: () => void;
+}) {
+  const asText = (value: number) =>
+    priceInput(value, product.currency, format.locale, format.decimals);
+  const [text, setText] = useState(() => asText(product.price));
+  const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+
+  async function commit() {
+    const typed = text.trim();
+    const value = typed
+      ? parsePrice(typed, product.currency, format.locale, format.decimals)
+      : null;
+    if (value === null) return setState("error");
+    if (value === product.price) {
+      setText(asText(value));
+      return setState("idle");
+    }
+    setState("saving");
+    const result = await updateAdminProduct(product.code, { price: value });
+    if (result.status === "ok") {
+      onSaved(product.code, result.data.price);
+      setText(asText(result.data.price));
+      return setState("saved");
+    }
+    if (result.status === "unauthorized") return onUnauthorized();
+    setState("error");
+  }
+
+  const id = `price-${product.code}`;
+  return (
+    <div className="relative z-10 flex flex-col items-end gap-0.5">
+      <label
+        htmlFor={id}
+        className={cn(
+          "flex h-10 w-32 items-center gap-1 border bg-surface px-2 font-bold",
+          state === "error" ? "border-error" : "border-border focus-within:border-accent",
+        )}
+      >
+        <span aria-hidden="true">{currencySymbol(product.currency, format.locale)}</span>
+        <input
+          id={id}
+          data-row-price=""
+          inputMode={format.decimals > 0 ? "decimal" : "numeric"}
+          value={text}
+          onChange={(event) => {
+            setText(event.target.value);
+            setState("idle");
+          }}
+          onBlur={() => void commit()}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") event.currentTarget.blur();
+          }}
+          aria-label={t("admin.products.priceOf", { name: product.name })}
+          aria-invalid={state === "error" || undefined}
+          className="w-full min-w-0 bg-transparent text-right text-sm outline-none"
+        />
+      </label>
+      <span
+        role="status"
+        data-price-state={state}
+        className={cn(
+          "min-h-4 text-[11px] font-semibold",
+          state === "error" ? "text-error" : "text-muted",
+        )}
+      >
+        {state === "saving"
+          ? t("admin.products.priceSaving")
+          : state === "saved"
+            ? t("admin.products.priceSaved")
+            : state === "error"
+              ? t("admin.products.priceError")
+              : ""}
+      </span>
+    </div>
+  );
+}
+
+function DuplicateButton({
+  product,
+  onDuplicate,
+}: {
+  product: AdminProductListItem;
+  onDuplicate: OnDuplicate;
+}) {
+  return (
+    <button
+      type="button"
+      data-duplicate=""
+      onClick={() => onDuplicate(product)}
+      aria-label={t("admin.products.duplicateOf", { name: product.name })}
+      className="relative z-10 min-h-10 border border-border bg-surface px-3 text-[13px] font-semibold whitespace-nowrap text-accent hover:border-accent"
+    >
+      {t("admin.products.duplicate")}
+    </button>
+  );
+}
 
 /** Ocultar un publicado o volver a publicar un oculto, sin entrar al editor. */
 function QuickStatus({ product, onStatus }: { product: AdminProductListItem; onStatus: OnStatus }) {
@@ -180,11 +292,13 @@ function ProductTable({
   price,
   locale,
   onStatus,
+  onDuplicate,
 }: {
   items: AdminProductListItem[];
   price: Price;
   locale: string;
   onStatus: OnStatus;
+  onDuplicate: OnDuplicate;
 }) {
   const th = "px-2 py-2.5 text-left text-xs font-bold tracking-wider whitespace-nowrap uppercase";
   const td = "border-b border-border px-2 py-2.5 align-middle text-sm";
@@ -239,7 +353,7 @@ function ProductTable({
               <td className={td}>
                 <Sizes product={product} />
               </td>
-              <td className={cn(td, "font-bold whitespace-nowrap")}>{price(product)}</td>
+              <td className={td}>{price(product)}</td>
               <td className={td} data-column="visits_7d">
                 {formatCount(product.visits_7d, locale)}
               </td>
@@ -256,7 +370,10 @@ function ProductTable({
                 <FeaturedStar featured={product.featured} />
               </td>
               <td className={td}>
-                <QuickStatus product={product} onStatus={onStatus} />
+                <div className="flex items-center gap-2">
+                  <QuickStatus product={product} onStatus={onStatus} />
+                  <DuplicateButton product={product} onDuplicate={onDuplicate} />
+                </div>
               </td>
             </tr>
           ))}
@@ -270,10 +387,12 @@ function ProductCards({
   items,
   price,
   onStatus,
+  onDuplicate,
 }: {
   items: AdminProductListItem[];
   price: Price;
   onStatus: OnStatus;
+  onDuplicate: OnDuplicate;
 }) {
   return (
     <ul className="flex flex-col md:hidden">
@@ -306,8 +425,11 @@ function ProductCards({
               </span>
             </div>
             <div className="flex flex-col items-end gap-2">
-              <span className="text-sm font-bold whitespace-nowrap">{price(product)}</span>
-              <QuickStatus product={product} onStatus={onStatus} />
+              {price(product)}
+              <div className="flex gap-2">
+                <QuickStatus product={product} onStatus={onStatus} />
+                <DuplicateButton product={product} onDuplicate={onDuplicate} />
+              </div>
             </div>
           </li>
         );
@@ -359,6 +481,18 @@ export function ProductList({ priceFormat }: { priceFormat: PriceFormat }) {
       );
       return;
     }
+    patchItem(product.code, { status: saved.data.status });
+  };
+
+  const duplicate: OnDuplicate = async (product) => {
+    setStatusError("");
+    const result = await duplicateAdminProduct(product.code);
+    if (result.status === "ok") return router.push(adminProductPath(result.data.code));
+    if (result.status === "unauthorized") return toLogin();
+    setStatusError(t("admin.products.duplicateError"));
+  };
+
+  function patchItem(code: string, changes: Partial<AdminProductListItem>) {
     setResult((current) =>
       current?.loaded
         ? {
@@ -366,18 +500,24 @@ export function ProductList({ priceFormat }: { priceFormat: PriceFormat }) {
             loaded: {
               ...current.loaded,
               items: current.loaded.items.map((item) =>
-                item.code === product.code ? { ...item, status: saved.data.status } : item,
+                item.code === code ? { ...item, ...changes } : item,
               ),
             },
           }
         : current,
     );
-  };
+  }
   const [loadingMore, setLoadingMore] = useState(false);
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const price: Price = (product) =>
-    formatPrice(product.price, product.currency, priceFormat.locale, priceFormat.decimals);
+  const price: Price = (product) => (
+    <PriceCell
+      product={product}
+      format={priceFormat}
+      onSaved={(code, value) => patchItem(code, { price: value })}
+      onUnauthorized={toLogin}
+    />
+  );
 
   const toLogin = useCallback(() => {
     const next = window.location.pathname + window.location.search;
@@ -537,8 +677,14 @@ export function ProductList({ priceFormat }: { priceFormat: PriceFormat }) {
             price={price}
             locale={priceFormat.locale}
             onStatus={changeStatus}
+            onDuplicate={duplicate}
           />
-          <ProductCards items={loaded.items} price={price} onStatus={changeStatus} />
+          <ProductCards
+            items={loaded.items}
+            price={price}
+            onStatus={changeStatus}
+            onDuplicate={duplicate}
+          />
           {loaded.hasMore && (
             <Button
               variant="outline"

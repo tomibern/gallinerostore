@@ -254,6 +254,14 @@ export const esAR = {
   "admin.products.column.actions": "Acciones",
   "admin.products.hide": "Ocultar",
   "admin.products.publish": "Publicar",
+  "admin.products.priceOf": "Precio de {name}",
+  "admin.products.priceSaving": "Guardando…",
+  "admin.products.priceSaved": "Guardado",
+  "admin.products.priceError": "Revisá el precio",
+  "admin.products.duplicate": "Duplicar",
+  "admin.products.duplicateOf": "Duplicar {name}",
+  "admin.products.duplicateError":
+    "No pudimos duplicar el producto. Revisá tu conexión y probá de nuevo.",
   "admin.products.statusError":
     "No pudimos cambiar el estado. Revisá tu conexión y probá de nuevo.",
   "admin.products.soldOut": "Agotado",
@@ -327,6 +335,9 @@ export const esAR = {
   "admin.editor.error.invalidTransition": "No se puede pasar a ese estado.",
   "admin.editor.status": "Estado",
   "admin.editor.saveAndPublish": "Guardar y publicar",
+  "admin.editor.duplicate": "Duplicar",
+  "admin.editor.duplicateError":
+    "No pudimos duplicar el producto. Revisá tu conexión y probá de nuevo.",
   "admin.editor.hide": "Ocultar",
   "admin.editor.archive": "Archivar",
   "admin.editor.unarchive": "Desarchivar",
