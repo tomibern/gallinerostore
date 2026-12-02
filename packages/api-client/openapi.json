@@ -2111,6 +2111,421 @@
           }
         }
       }
+    },
+    "/admin/home-blocks": {
+      "get": {
+        "tags": [
+          "admin-media"
+        ],
+        "summary": "Get Home Blocks",
+        "description": "Los bloques de la home declarados en la configuración, con todas sus fotos.",
+        "operationId": "get_home_blocks_admin_home_blocks_get",
+        "parameters": [
+          {
+            "name": "admin_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Admin Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminHomeBlock"
+                  },
+                  "title": "Response Get Home Blocks Admin Home Blocks Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión vigente."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/home-blocks/{block}/slides": {
+      "post": {
+        "tags": [
+          "admin-media"
+        ],
+        "summary": "Upload Home Slide",
+        "description": "Suma una foto al final del carrusel del bloque (hasta 4) y devuelve todas.",
+        "operationId": "upload_home_slide_admin_home_blocks__block__slides_post",
+        "parameters": [
+          {
+            "name": "block",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Block"
+            }
+          },
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Requested-With"
+            }
+          },
+          {
+            "name": "admin_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Admin Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_home_slide_admin_home_blocks__block__slides_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminSlide"
+                  },
+                  "title": "Response Upload Home Slide Admin Home Blocks  Block  Slides Post"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión vigente."
+          },
+          "404": {
+            "description": "El bloque no está en la configuración, o la foto no es suya."
+          },
+          "422": {
+            "description": "Pedido inválido (``type``): ``not_an_image``, ``too_large``, ``too_many_images`` (hasta 4) u ``order_mismatch``."
+          }
+        }
+      }
+    },
+    "/admin/home-blocks/{block}/slides/{slide_id}": {
+      "delete": {
+        "tags": [
+          "admin-media"
+        ],
+        "summary": "Delete Home Slide",
+        "description": "Borra la foto y su archivo. Devuelve las que quedan, en orden.",
+        "operationId": "delete_home_slide_admin_home_blocks__block__slides__slide_id__delete",
+        "parameters": [
+          {
+            "name": "block",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Block"
+            }
+          },
+          {
+            "name": "slide_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Slide Id"
+            }
+          },
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Requested-With"
+            }
+          },
+          {
+            "name": "admin_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Admin Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminSlide"
+                  },
+                  "title": "Response Delete Home Slide Admin Home Blocks  Block  Slides  Slide Id  Delete"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión vigente."
+          },
+          "404": {
+            "description": "El bloque no está en la configuración, o la foto no es suya."
+          },
+          "422": {
+            "description": "Pedido inválido (``type``): ``not_an_image``, ``too_large``, ``too_many_images`` (hasta 4) u ``order_mismatch``."
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "admin-media"
+        ],
+        "summary": "Update Home Slide",
+        "description": "Cambia el texto alternativo de una foto. Devuelve todas las del bloque.",
+        "operationId": "update_home_slide_admin_home_blocks__block__slides__slide_id__patch",
+        "parameters": [
+          {
+            "name": "block",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Block"
+            }
+          },
+          {
+            "name": "slide_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Slide Id"
+            }
+          },
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Requested-With"
+            }
+          },
+          {
+            "name": "admin_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Admin Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SlideAlt"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminSlide"
+                  },
+                  "title": "Response Update Home Slide Admin Home Blocks  Block  Slides  Slide Id  Patch"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión vigente."
+          },
+          "404": {
+            "description": "El bloque no está en la configuración, o la foto no es suya."
+          },
+          "422": {
+            "description": "Pedido inválido (``type``): ``not_an_image``, ``too_large``, ``too_many_images`` (hasta 4) u ``order_mismatch``."
+          }
+        }
+      }
+    },
+    "/admin/home-blocks/{block}/slides/order": {
+      "put": {
+        "tags": [
+          "admin-media"
+        ],
+        "summary": "Reorder Home Slides",
+        "description": "Ordena las fotos del carrusel según ``ids``.",
+        "operationId": "reorder_home_slides_admin_home_blocks__block__slides_order_put",
+        "parameters": [
+          {
+            "name": "block",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Block"
+            }
+          },
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Requested-With"
+            }
+          },
+          {
+            "name": "admin_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Admin Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImageOrder"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminSlide"
+                  },
+                  "title": "Response Reorder Home Slides Admin Home Blocks  Block  Slides Order Put"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión vigente."
+          },
+          "404": {
+            "description": "El bloque no está en la configuración, o la foto no es suya."
+          },
+          "422": {
+            "description": "Pedido inválido (``type``): ``not_an_image``, ``too_large``, ``too_many_images`` (hasta 4) u ``order_mismatch``."
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2128,6 +2543,28 @@
         ],
         "title": "AdminFilter",
         "description": "Filtro del listado del admin. Los de sección y «agotados» dejan afuera a los\narchivados, igual que «todos»; los de estado traen solo ese estado."
+      },
+      "AdminHomeBlock": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "slides": {
+            "items": {
+              "$ref": "#/components/schemas/AdminSlide"
+            },
+            "type": "array",
+            "title": "Slides"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "slides"
+        ],
+        "title": "AdminHomeBlock",
+        "description": "Un bloque de la home declarado en la configuración, con sus fotos en orden."
       },
       "AdminImage": {
         "properties": {
@@ -2870,6 +3307,32 @@
         ],
         "title": "AdminSizeOut"
       },
+      "AdminSlide": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "full": {
+            "type": "string",
+            "title": "Full",
+            "description": "Ruta de la foto (lado mayor 1600 px), bajo /media."
+          },
+          "alt": {
+            "type": "string",
+            "title": "Alt",
+            "description": "Texto alternativo, editable."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "full",
+          "alt"
+        ],
+        "title": "AdminSlide",
+        "description": "Una foto del carrusel de un bloque de la home, como la ve el panel."
+      },
       "AdminStoryItem": {
         "properties": {
           "kind": {
@@ -2921,6 +3384,28 @@
         ],
         "title": "Availability",
         "description": "Disponibilidad del producto de cara al cliente, ya calculada."
+      },
+      "Body_upload_home_slide_admin_home_blocks__block__slides_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "description": "La foto: JPEG, PNG, WebP o HEIC."
+          },
+          "alt": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Alt",
+            "description": "Texto alternativo.",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_home_slide_admin_home_blocks__block__slides_post"
       },
       "Body_upload_product_image_admin_products__code__images_post": {
         "properties": {
@@ -4740,6 +5225,22 @@
         ],
         "title": "SizeStatus",
         "description": "Estado de un talle en el detalle, ya calculado. Todos son elegibles."
+      },
+      "SlideAlt": {
+        "properties": {
+          "alt": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Alt",
+            "description": "Texto alternativo de la foto."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "alt"
+        ],
+        "title": "SlideAlt"
       },
       "SourceCount": {
         "properties": {

@@ -80,10 +80,15 @@ def store_product_image(
     )
 
 
-def store_home_slide(storage: ObjectStorage, block: str, position: int, data: bytes) -> str:
-    """Procesa una foto de un bloque de la home y la sube. Devuelve la ruta para guardar."""
+def store_home_slide(
+    storage: ObjectStorage, block: str, position: int, data: bytes, *, name: str | None = None
+) -> str:
+    """Procesa una foto de un bloque de la home y la sube. Devuelve la ruta para guardar.
+
+    Como en las fotos de producto, las que sube el admin llevan un ``name`` único; el seed
+    usa la posición. Lanza ``NotAnImageError`` si no es una imagen."""
     image = _open(data)
     full, _, _ = _to_webp(image, FULL_SIZE)
-    path = f"home/{block}/{position + 1}-{FULL_SIZE}.webp"
+    path = f"home/{block}/{name or position + 1}-{FULL_SIZE}.webp"
     storage.put(path, full, "image/webp")
     return path

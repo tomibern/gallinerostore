@@ -20,6 +20,7 @@ from app.modules.events.rate_limit import limiter
 from app.modules.events.router import e2e_router
 from app.modules.events.router import router as events_router
 from app.modules.media.router import admin_router as admin_media_router
+from app.modules.media.router import home_router as admin_home_router
 from app.modules.metrics.router import router as metrics_router
 from app.modules.settings.router import admin_router as admin_settings_router
 from app.modules.settings.router import router as settings_router
@@ -51,6 +52,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(admin_settings_router)
     app.include_router(admin_catalog_router)
     app.include_router(admin_media_router)
+    app.include_router(admin_home_router)
     # El limiter es uno por proceso (slowapi lo aplica al importar el router).
     limiter.enabled = settings.rate_limit_enabled
     login_attempts.enabled = settings.rate_limit_enabled
