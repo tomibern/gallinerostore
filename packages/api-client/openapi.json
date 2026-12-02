@@ -1726,6 +1726,129 @@
         }
       }
     },
+    "/admin/featured": {
+      "get": {
+        "tags": [
+          "admin-catalog"
+        ],
+        "summary": "Get Featured",
+        "description": "Los destacados en el orden de la home. Los ocultos conservan su lugar, pero la home\nsolo muestra los publicados.",
+        "operationId": "get_featured_admin_featured_get",
+        "parameters": [
+          {
+            "name": "admin_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Admin Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeaturedList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión vigente."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "admin-catalog"
+        ],
+        "summary": "Put Featured",
+        "description": "Ordena los destacados (todos los códigos, una vez cada uno). No cambia el orden de\nlas secciones.",
+        "operationId": "put_featured_admin_featured_put",
+        "parameters": [
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Requested-With"
+            }
+          },
+          {
+            "name": "admin_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Admin Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeaturedOrder"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeaturedList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión vigente."
+          },
+          "422": {
+            "description": "``order_mismatch``: falta o sobra un destacado."
+          }
+        }
+      }
+    },
     "/admin/products/{code}/images": {
       "post": {
         "tags": [
@@ -2148,6 +2271,11 @@
             "title": "Sizes",
             "description": "Los talles de un producto de stock, en el orden del grupo. Vacía en un encargue."
           },
+          "featured": {
+            "type": "boolean",
+            "title": "Featured",
+            "description": "Destacado en la home."
+          },
           "images": {
             "items": {
               "$ref": "#/components/schemas/AdminImage"
@@ -2180,6 +2308,7 @@
           "currency",
           "sale_mode",
           "sizes",
+          "featured",
           "images",
           "story"
         ],
@@ -2317,6 +2446,18 @@
             ],
             "title": "Story",
             "description": "La historia entera, en orden: reemplaza la anterior. Hasta 3 cifras y un dato curioso; vacía, no aparece en la tienda."
+          },
+          "featured": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Featured",
+            "description": "Destacado en la home. Marcarlo lo pone al final de los destacados; un archivado no se puede destacar."
           },
           "status": {
             "anyOf": [
@@ -2596,6 +2737,18 @@
             ],
             "title": "Story",
             "description": "La historia entera, en orden: reemplaza la anterior. Hasta 3 cifras y un dato curioso; vacía, no aparece en la tienda."
+          },
+          "featured": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Featured",
+            "description": "Destacado en la home. Marcarlo lo pone al final de los destacados; un archivado no se puede destacar."
           },
           "status": {
             "anyOf": [
@@ -3226,6 +3379,73 @@
         ],
         "title": "FaqItem",
         "description": "Una pregunta frecuente: cada encabezado ``##`` de las preguntas abre una."
+      },
+      "FeaturedItem": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ProductStatus"
+          },
+          "cover": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImageOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "status",
+          "cover"
+        ],
+        "title": "FeaturedItem",
+        "description": "Un destacado, en el orden de la home. Los ocultos conservan su lugar pero la home\nno los muestra."
+      },
+      "FeaturedList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FeaturedItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "FeaturedList"
+      },
+      "FeaturedOrder": {
+        "properties": {
+          "codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Codes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "codes"
+        ],
+        "title": "FeaturedOrder",
+        "description": "El orden nuevo: todos los códigos destacados, una vez cada uno."
       },
       "GeneralContactClick": {
         "properties": {

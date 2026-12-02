@@ -416,6 +416,13 @@ class AdminProductPatch(BaseModel):
             "curioso; vacía, no aparece en la tienda."
         ),
     )
+    featured: bool | None = Field(
+        default=None,
+        description=(
+            "Destacado en la home. Marcarlo lo pone al final de los destacados; un archivado "
+            "no se puede destacar."
+        ),
+    )
     status: ProductStatus | None = Field(
         default=None,
         description=(
@@ -478,5 +485,26 @@ class AdminProduct(BaseModel):
             "Los talles de un producto de stock, en el orden del grupo. Vacía en un encargue."
         )
     )
+    featured: bool = Field(description="Destacado en la home.")
     images: list[AdminImage] = Field(description="Las fotos en orden: la primera es la portada.")
     story: list[AdminStoryItem] = Field(description="La historia del producto, en orden.")
+
+
+class FeaturedItem(BaseModel):
+    """Un destacado, en el orden de la home. Los ocultos conservan su lugar pero la home
+    no los muestra."""
+
+    code: str
+    name: str
+    status: ProductStatus
+    cover: ImageOut | None
+
+
+class FeaturedList(BaseModel):
+    items: list[FeaturedItem]
+
+
+class FeaturedOrder(BaseModel):
+    """El orden nuevo: todos los códigos destacados, una vez cada uno."""
+
+    codes: list[str]

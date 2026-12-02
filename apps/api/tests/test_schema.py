@@ -181,3 +181,44 @@ async def test_on_order_products_lose_their_own_sizes(scratch_database_url: str)
             assert [row.product_id for row in rows] == [1]
     finally:
         await engine.dispose()
+
+
+async def test_featured_position_keeps_the_current_home_order(scratch_database_url: str) -> None:
+    # Los destacados quedan en el orden en que la home ya los mostraba (sort_order) y
+    # los que no son destacados no tienen posición.
+    config = _alembic(scratch_database_url)
+    await anyio.to_thread.run_sync(command.upgrade, config, "7d4a9c2e1f63")
+
+    engine = create_async_engine(scratch_database_url)
+    try:
+        async with engine.begin() as conn:
+            for statement in _ON_ORDER_FIXTURE[:3]:
+                await conn.execute(text(statement))
+            await conn.execute(
+                text(
+                    """
+                    INSERT INTO products (id, code, name, slug, category_id, collection_id,
+                        sale_mode, price, status, featured, sort_order)
+                    VALUES
+                    (1, 'X-001', 'A', 'a', 1, 1, 'stock', 1, 'published', true, 5),
+                    (2, 'X-002', 'B', 'b', 1, 1, 'stock', 1, 'hidden', true, 1),
+                    (3, 'X-003', 'C', 'c', 1, 1, 'stock', 1, 'published', false, 0),
+                    (4, 'X-004', 'D', 'd', 1, 1, 'stock', 1, 'published', true, 3)
+                    """
+                )
+            )
+
+        await anyio.to_thread.run_sync(command.upgrade, config, "head")
+
+        async with engine.connect() as conn:
+            rows = await conn.execute(
+                text("SELECT code, featured_position FROM products ORDER BY id")
+            )
+            assert [tuple(row) for row in rows] == [
+                ("X-001", 2),
+                ("X-002", 0),
+                ("X-003", None),
+                ("X-004", 1),
+            ]
+    finally:
+        await engine.dispose()

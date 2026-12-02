@@ -19,6 +19,8 @@ from app.modules.catalog.schemas import (
     AdminProductPatch,
     AdminProductQuery,
     CatalogOptions,
+    FeaturedList,
+    FeaturedOrder,
     ProductDetail,
     ProductFilters,
     ProductList,
@@ -212,3 +214,34 @@ async def duplicate_admin_product(
     if product is None:
         raise HTTPException(status_code=404, detail="Producto no encontrado.")
     return product
+
+
+@admin_router.get("/featured", responses=_NO_SESSION)
+async def get_featured(
+    admin: AdminAccess,
+    session: Annotated[AsyncSession, Depends(get_session)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> FeaturedList:
+    """Los destacados en el orden de la home. Los ocultos conservan su lugar, pero la home
+    solo muestra los publicados."""
+    return await service.featured_list(session, settings.media_base_url)
+
+
+@admin_router.put(
+    "/featured",
+    dependencies=[CsrfChecked],
+    responses=_NO_SESSION
+    | {422: {"description": "``order_mismatch``: falta o sobra un destacado."}},
+)
+async def put_featured(
+    body: FeaturedOrder,
+    admin: AdminAccess,
+    session: Annotated[AsyncSession, Depends(get_session)],
+    settings: Annotated[Settings, Depends(get_settings)],
+) -> FeaturedList:
+    """Ordena los destacados (todos los códigos, una vez cada uno). No cambia el orden de
+    las secciones."""
+    try:
+        return await service.reorder_featured(session, settings.media_base_url, body.codes)
+    except service.InvalidProductError as error:
+        raise _as_validation_error(error) from error

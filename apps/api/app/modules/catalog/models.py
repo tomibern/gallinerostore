@@ -163,6 +163,10 @@ class Product(Base):
         text_enum(ProductStatus, "product_status"), default=ProductStatus.DRAFT
     )
     featured: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Lugar entre los destacados de la home (0 = primero). Solo en los destacados: lo
+    # mantiene ``catalog.service.set_featured``. Aparte de ``sort_order``, que es el orden
+    # manual del catálogo.
+    featured_position: Mapped[int | None] = mapped_column(Integer)
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
     model_group: Mapped[str | None] = mapped_column(String(100))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

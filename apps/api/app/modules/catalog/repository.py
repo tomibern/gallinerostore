@@ -169,7 +169,11 @@ async def published_products(
         .join(catalog_products, catalog_products.c.id == Product.id)
         .where(*_conditions(query))
         .options(selectinload(Product.images))
-        .order_by(*_order_by(sort))
+        # Los destacados van en su orden propio (el de la home), antes que el pedido.
+        .order_by(
+            *([Product.featured_position.asc().nulls_last()] if query.featured else []),
+            *_order_by(sort),
+        )
         .limit(limit + 1)
         .offset(offset)
     )
@@ -483,6 +487,23 @@ async def tags_by_slug(session: AsyncSession, slugs: Sequence[str]) -> dict[str,
 
 async def delete(session: AsyncSession, instance: Base) -> None:
     await session.delete(instance)
+
+
+async def last_featured_position(session: AsyncSession) -> int | None:
+    stmt = select(func.max(Product.featured_position))
+    return await session.scalar(stmt)
+
+
+async def featured_products(session: AsyncSession) -> Sequence[Product]:
+    """Los destacados en cualquier estado (los archivados no tienen marca), en su orden,
+    con sus fotos."""
+    stmt = (
+        select(Product)
+        .where(Product.featured.is_(True))
+        .options(selectinload(Product.images))
+        .order_by(Product.featured_position.asc().nulls_last(), Product.id)
+    )
+    return (await session.scalars(stmt)).all()
 
 
 async def commit(session: AsyncSession) -> None:
