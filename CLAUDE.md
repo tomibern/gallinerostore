@@ -33,13 +33,11 @@ Documentación, issues, textos de UI, comentarios y docstrings en español riopl
 - Un commit por funcionalidad o corrección: infraestructura, cada feature de la API, cada feature de la web, docs y cada fix van separados. El lockfile va en el mismo commit que el cambio de dependencias que lo generó.
 - Una rama y una PR por ticket (`feat/<n>-<slug>`), con `Closes #<n>` en la descripción. Nunca un push gigante de un solo commit.
 
-## Agent skills
+## Cómo trabaja el agente
 
-Skills de [mattpocock/skills](https://github.com/mattpocock/skills) copiadas en `.claude/skills/`. Flujo completo en `docs/agents/skills.md`; en corto:
+El agente tiene autonomía para avanzar: toma el siguiente ticket `ready-for-agent` sin bloqueos, lo construye y abre la PR, sin pedir permiso entre pasos. Nada de `/research`, `/grill-with-docs` ni `/implement`: si una duda de alcance no la resuelven el ticket ni `docs/discovery.md`, decide lo más simple que cumpla el ticket, lo anota en la PR y sigue. Solo frena para lo que sea del dueño (credenciales, deploy, decisiones de negocio sin pista en los docs). Detalle en `docs/agents/skills.md`.
 
-- **Pensar, una vez por funcionalidad y en una sola sesión**: `/research` si hace falta → `/grill-with-docs` → `/prototype` si hace falta → `/to-spec` → `/to-tickets`. El ticket es el plan.
-- **Construir, un ticket por sesión nueva**: `/implement #N` (rama propia, construir y testear al final, `/code-review`, lint y tests, PR con `/pr`).
-- **Cerrar la funcionalidad**: `/retro`.
+Por ticket: rama `feat/<n>-<slug>` desde `main` → construir → tests → `make lint` y `make test` (y `make e2e` si toca la web) → commits por funcionalidad → PR con `Closes #N`.
 
 ### Issue tracker
 
