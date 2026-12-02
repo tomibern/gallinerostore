@@ -37,7 +37,7 @@ Documentación, issues, textos de UI, comentarios y docstrings en español riopl
 
 El agente tiene autonomía para avanzar: toma el siguiente ticket `ready-for-agent` sin bloqueos, lo construye y abre la PR, sin pedir permiso entre pasos. Nada de `/research`, `/grill-with-docs` ni `/implement`: si una duda de alcance no la resuelven el ticket ni `docs/discovery.md`, decide lo más simple que cumpla el ticket, lo anota en la PR y sigue. Solo frena para lo que sea del dueño (credenciales, deploy, decisiones de negocio sin pista en los docs). Detalle en `docs/agents/skills.md`.
 
-Por ticket: rama `feat/<n>-<slug>` desde `main` → construir → tests → `make lint` y `make test` (y `make e2e` si toca la web) → commits por funcionalidad → PR con `Closes #N`.
+Por ticket: rama `feat/<n>-<slug>` desde `main` → construir → tests → `make lint` y `make test` (y `make e2e` si toca la web) → commits por funcionalidad → PR con `Closes #N` → con todo en verde, el agente la mergea.
 
 ### Issue tracker
 
