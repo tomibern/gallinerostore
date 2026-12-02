@@ -6,7 +6,12 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { getAdminProducts, type AdminFilter, type AdminProductListItem } from "@/lib/admin-api";
+import {
+  getAdminProducts,
+  updateAdminProduct,
+  type AdminFilter,
+  type AdminProductListItem,
+} from "@/lib/admin-api";
 import { ADMIN_LOGIN, adminProductPath } from "@/lib/admin-paths";
 import {
   ADMIN_FILTERS,
@@ -32,6 +37,25 @@ type PageResult = { key: string; loaded: LoadedPage | null };
 
 export type PriceFormat = { locale: string; decimals: number };
 type Price = (product: AdminProductListItem) => string;
+type ProductStatus = AdminProductListItem["status"];
+type OnStatus = (product: AdminProductListItem, status: ProductStatus) => void;
+
+/** Ocultar un publicado o volver a publicar un oculto, sin entrar al editor. */
+function QuickStatus({ product, onStatus }: { product: AdminProductListItem; onStatus: OnStatus }) {
+  const next =
+    product.status === "published" ? "hidden" : product.status === "hidden" ? "published" : null;
+  if (!next) return null;
+  return (
+    <button
+      type="button"
+      data-quick-status={next}
+      onClick={() => onStatus(product, next)}
+      className="relative z-10 min-h-10 border border-accent bg-surface px-3 text-[13px] font-semibold whitespace-nowrap text-accent hover:bg-accent hover:text-on-accent"
+    >
+      {t(next === "hidden" ? "admin.products.hide" : "admin.products.publish")}
+    </button>
+  );
+}
 
 const SIZE_STYLE: Record<AdminProductListItem["sizes"][number]["status"], string> = {
   in_stock: "border border-accent font-bold",
@@ -155,10 +179,12 @@ function ProductTable({
   items,
   price,
   locale,
+  onStatus,
 }: {
   items: AdminProductListItem[];
   price: Price;
   locale: string;
+  onStatus: OnStatus;
 }) {
   const th = "px-2 py-2.5 text-left text-xs font-bold tracking-wider whitespace-nowrap uppercase";
   const td = "border-b border-border px-2 py-2.5 align-middle text-sm";
@@ -180,6 +206,9 @@ function ProductTable({
             <th className={th}>{t("admin.products.column.status")}</th>
             <th className={th} title={t("admin.products.column.featuredHint")}>
               {t("admin.products.column.featured")}
+            </th>
+            <th className={th}>
+              <span className="sr-only">{t("admin.products.column.actions")}</span>
             </th>
           </tr>
         </thead>
@@ -226,6 +255,9 @@ function ProductTable({
               <td className={td}>
                 <FeaturedStar featured={product.featured} />
               </td>
+              <td className={td}>
+                <QuickStatus product={product} onStatus={onStatus} />
+              </td>
             </tr>
           ))}
         </tbody>
@@ -234,7 +266,15 @@ function ProductTable({
   );
 }
 
-function ProductCards({ items, price }: { items: AdminProductListItem[]; price: Price }) {
+function ProductCards({
+  items,
+  price,
+  onStatus,
+}: {
+  items: AdminProductListItem[];
+  price: Price;
+  onStatus: OnStatus;
+}) {
   return (
     <ul className="flex flex-col md:hidden">
       {items.map((product) => {
@@ -265,7 +305,10 @@ function ProductCards({ items, price }: { items: AdminProductListItem[]; price: 
                 </span>
               </span>
             </div>
-            <span className="text-sm font-bold whitespace-nowrap">{price(product)}</span>
+            <div className="flex flex-col items-end gap-2">
+              <span className="text-sm font-bold whitespace-nowrap">{price(product)}</span>
+              <QuickStatus product={product} onStatus={onStatus} />
+            </div>
           </li>
         );
       })}
@@ -275,8 +318,8 @@ function ProductCards({ items, price }: { items: AdminProductListItem[]; price: 
 
 /**
  * Listado de productos del admin: búsqueda y filtro en la URL (`q` y `filtro`), tabla
- * en escritorio y tarjetas en el celular. Todavía de solo lectura: cada producto lleva
- * al editor.
+ * en escritorio y tarjetas en el celular. Cada producto lleva al editor; ocultar y
+ * volver a publicar se hacen desde la fila.
  */
 export function ProductList({ priceFormat }: { priceFormat: PriceFormat }) {
   const router = useRouter();
@@ -298,6 +341,38 @@ export function ProductList({ priceFormat }: { priceFormat: PriceFormat }) {
   // con la actual, la página nueva todavía está cargando.
   const key = `${filter}|${attempt}|${q}`;
   const [result, setResult] = useState<PageResult | null>(null);
+  const [statusError, setStatusError] = useState("");
+
+  const changeStatus: OnStatus = async (product, status) => {
+    setStatusError("");
+    const saved = await updateAdminProduct(product.code, { status });
+    if (saved.status === "unauthorized") {
+      const next = window.location.pathname + window.location.search;
+      router.replace(`${ADMIN_LOGIN}?next=${encodeURIComponent(next)}`);
+      return;
+    }
+    if (saved.status !== "ok") {
+      setStatusError(
+        saved.status === "invalid" && saved.errors.status
+          ? saved.errors.status
+          : t("admin.products.statusError"),
+      );
+      return;
+    }
+    setResult((current) =>
+      current?.loaded
+        ? {
+            ...current,
+            loaded: {
+              ...current.loaded,
+              items: current.loaded.items.map((item) =>
+                item.code === product.code ? { ...item, status: saved.data.status } : item,
+              ),
+            },
+          }
+        : current,
+    );
+  };
   const [loadingMore, setLoadingMore] = useState(false);
   const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -452,8 +527,18 @@ export function ProductList({ priceFormat }: { priceFormat: PriceFormat }) {
               ? t("admin.products.totalOne")
               : t("admin.products.total", { count: loaded.total })}
           </p>
-          <ProductTable items={loaded.items} price={price} locale={priceFormat.locale} />
-          <ProductCards items={loaded.items} price={price} />
+          {statusError && (
+            <p role="alert" className="text-sm font-semibold text-error">
+              {statusError}
+            </p>
+          )}
+          <ProductTable
+            items={loaded.items}
+            price={price}
+            locale={priceFormat.locale}
+            onStatus={changeStatus}
+          />
+          <ProductCards items={loaded.items} price={price} onStatus={changeStatus} />
           {loaded.hasMore && (
             <Button
               variant="outline"

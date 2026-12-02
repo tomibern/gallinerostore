@@ -150,7 +150,7 @@ export function productBody(
 
 /**
  * La clave del campo según el `loc` del error: `name`, `category`, `collection`,
- * `version`, `season`, `tags`, `description`, `price`, `sale_mode` o `sizes` (un error
+ * `version`, `season`, `tags`, `description`, `price`, `sale_mode`, `status` o `sizes` (un error
  * de una etiqueta o de un talle se muestra en su grupo).
  */
 export function productFieldKey(loc: ValidationError["loc"]): string {
@@ -172,6 +172,10 @@ function productMessage(error: ValidationError): string {
       return t("admin.editor.error.unknownSize");
     case "on_order_with_sizes":
       return t("admin.editor.error.onOrderWithSizes");
+    case "no_images":
+      return t("admin.editor.error.noImages");
+    case "invalid_transition":
+      return t("admin.editor.error.invalidTransition");
     case "less_than_equal":
     case "greater_than_equal":
     case "int_parsing":

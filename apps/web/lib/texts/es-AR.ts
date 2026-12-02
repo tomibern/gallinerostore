@@ -251,6 +251,11 @@ export const esAR = {
   "admin.products.status.published": "Publicado",
   "admin.products.status.hidden": "Oculto",
   "admin.products.status.archived": "Archivado",
+  "admin.products.column.actions": "Acciones",
+  "admin.products.hide": "Ocultar",
+  "admin.products.publish": "Publicar",
+  "admin.products.statusError":
+    "No pudimos cambiar el estado. Revisá tu conexión y probá de nuevo.",
   "admin.products.soldOut": "Agotado",
   "admin.products.featured": "Destacado",
   "admin.products.notFeatured": "No destacado",
@@ -318,6 +323,21 @@ export const esAR = {
   "admin.editor.error.invalid": "Revisá este campo.",
   "admin.editor.error.unknown": "Ya no existe: elegí otra opción.",
   "admin.editor.error.unknownSize": "Hay talles que no son del grupo de la categoría.",
+  "admin.editor.error.noImages": "Para publicar, subí al menos una foto.",
+  "admin.editor.error.invalidTransition": "No se puede pasar a ese estado.",
+  "admin.editor.status": "Estado",
+  "admin.editor.saveAndPublish": "Guardar y publicar",
+  "admin.editor.hide": "Ocultar",
+  "admin.editor.archive": "Archivar",
+  "admin.editor.unarchive": "Desarchivar",
+  "admin.editor.delete": "Borrar borrador",
+  "admin.editor.confirmDelete": "¿Borrar este borrador y sus fotos? No se puede deshacer.",
+  "admin.editor.deleteError": "No pudimos borrar el borrador. Revisá tu conexión y probá de nuevo.",
+  "admin.editor.statusHint.draft": "Todavía no está en la tienda.",
+  "admin.editor.statusHint.published": "Se ve en la tienda.",
+  "admin.editor.statusHint.hidden": "No se ve en la tienda. Podés volver a publicarlo.",
+  "admin.editor.statusHint.archived":
+    "No se ve en la tienda ni en «Todos». Desarchivalo para recuperarlo (queda oculto).",
 
   // Fotos del producto en el editor
   "admin.photos.title": "Fotos",
