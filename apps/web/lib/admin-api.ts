@@ -5,7 +5,9 @@
 import {
   createApiClient,
   type AdminFilter,
+  type AdminHomeBlock,
   type AdminImage,
+  type AdminSlide,
   type FeaturedItem,
   type FeaturedList,
   type AdminOut,
@@ -36,7 +38,9 @@ import { fieldErrors, type FieldErrors } from "./admin-settings";
 
 export type {
   AdminFilter,
+  AdminHomeBlock,
   AdminImage,
+  AdminSlide,
   FeaturedItem,
   FeaturedList,
   AdminOut,
@@ -270,15 +274,15 @@ export function updateAdminProduct(
   );
 }
 
-export type PhotoResult =
-  | { status: "ok"; images: AdminImage[] }
+export type PhotoResult<T = AdminImage> =
+  | { status: "ok"; images: T[] }
   | { status: "invalid"; reason: "not_an_image" | "too_large" | "too_many_images" | "other" }
   | { status: "not_found" }
   | { status: "unauthorized" }
   | { status: "error" };
 
-function photoResult(status: number, body: unknown): PhotoResult {
-  if (status >= 200 && status < 300) return { status: "ok", images: body as AdminImage[] };
+function photoResult<T = AdminImage>(status: number, body: unknown): PhotoResult<T> {
+  if (status >= 200 && status < 300) return { status: "ok", images: body as T[] };
   if (status === 401) return { status: "unauthorized" };
   if (status === 404) return { status: "not_found" };
   if (status === 422) {
@@ -300,17 +304,51 @@ export function uploadProductImage(
   filename: string,
   onProgress: (fraction: number) => void,
 ): Promise<PhotoResult> {
+  return uploadPhoto(
+    `/api/admin/products/${encodeURIComponent(code)}/images`,
+    photo,
+    filename,
+    {},
+    onProgress,
+  );
+}
+
+/** Sube una foto al final del carrusel de un bloque de la home, con su texto alternativo. */
+export function uploadHomeSlide(
+  block: string,
+  photo: Blob,
+  filename: string,
+  alt: string,
+  onProgress: (fraction: number) => void,
+): Promise<PhotoResult<AdminSlide>> {
+  return uploadPhoto(
+    `/api/admin/home-blocks/${encodeURIComponent(block)}/slides`,
+    photo,
+    filename,
+    { alt },
+    onProgress,
+  );
+}
+
+function uploadPhoto<T>(
+  url: string,
+  photo: Blob,
+  filename: string,
+  fields: Record<string, string>,
+  onProgress: (fraction: number) => void,
+): Promise<PhotoResult<T>> {
   return new Promise((resolve) => {
     const body = new FormData();
     body.append("file", photo, filename);
+    for (const [name, value] of Object.entries(fields)) body.append(name, value);
     const request = new XMLHttpRequest();
-    request.open("POST", `/api/admin/products/${encodeURIComponent(code)}/images`);
+    request.open("POST", url);
     for (const [name, value] of Object.entries(CSRF_HEADERS)) request.setRequestHeader(name, value);
     request.responseType = "json";
     request.upload.onprogress = (event) => {
       if (event.lengthComputable) onProgress(event.loaded / event.total);
     };
-    request.onload = () => resolve(photoResult(request.status, request.response));
+    request.onload = () => resolve(photoResult<T>(request.status, request.response));
     request.onerror = () => resolve({ status: "error" });
     request.send(body);
   });
@@ -376,4 +414,61 @@ export async function getFeatured(): Promise<FeaturedList | null> {
 /** Guarda el orden de los destacados (todos los códigos, una vez cada uno). */
 export function saveFeaturedOrder(codes: string[]): Promise<ApiResult<FeaturedList>> {
   return withFieldErrors(api.PUT("/admin/featured", { body: { codes } }));
+}
+
+/** Los bloques de la home con sus fotos. Sin sesión, null. */
+export async function getHomeBlocks(): Promise<AdminHomeBlock[] | null> {
+  const { data, response } = await api.GET("/admin/home-blocks", { cache: "no-store" });
+  if (data) return data;
+  if (response.status === 401) return null;
+  throw new Error(`GET /admin/home-blocks respondió ${response.status}`);
+}
+
+/** Borra una foto del carrusel (y su archivo). Devuelve las que quedan. */
+export async function deleteHomeSlide(
+  block: string,
+  slideId: number,
+): Promise<PhotoResult<AdminSlide>> {
+  try {
+    const { data, error, response } = await api.DELETE(
+      "/admin/home-blocks/{block}/slides/{slide_id}",
+      { params: { path: { block, slide_id: slideId } } },
+    );
+    return photoResult<AdminSlide>(response.status, data ?? error);
+  } catch {
+    return { status: "error" };
+  }
+}
+
+/** Ordena las fotos del carrusel. */
+export async function reorderHomeSlides(
+  block: string,
+  ids: number[],
+): Promise<PhotoResult<AdminSlide>> {
+  try {
+    const { data, error, response } = await api.PUT("/admin/home-blocks/{block}/slides/order", {
+      params: { path: { block } },
+      body: { ids },
+    });
+    return photoResult<AdminSlide>(response.status, data ?? error);
+  } catch {
+    return { status: "error" };
+  }
+}
+
+/** Cambia el texto alternativo de una foto del carrusel. */
+export async function updateHomeSlideAlt(
+  block: string,
+  slideId: number,
+  alt: string,
+): Promise<PhotoResult<AdminSlide>> {
+  try {
+    const { data, error, response } = await api.PATCH(
+      "/admin/home-blocks/{block}/slides/{slide_id}",
+      { params: { path: { block, slide_id: slideId } }, body: { alt } },
+    );
+    return photoResult<AdminSlide>(response.status, data ?? error);
+  } catch {
+    return { status: "error" };
+  }
 }
