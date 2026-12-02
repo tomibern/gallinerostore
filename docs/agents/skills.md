@@ -1,51 +1,27 @@
-# Skills del proyecto
+# Flujo de trabajo del agente
 
-Copiadas de [mattpocock/skills](https://github.com/mattpocock/skills) (MIT, commit `4ae2317`, 31/10/2026) en `.claude/skills/`, sin las carpetas `agents/` (solo sirven para Codex). Viajan con el repo, así que cada fork las hereda. Se pueden editar libremente.
+Las skills que quedan en `.claude/skills/` vienen de [mattpocock/skills](https://github.com/mattpocock/skills) (MIT). Se sacaron `research`, `grill-*`, `grilling`, `implement` e `implement-spec`: sumaban pasos y daban lugar a que el agente inventara respuestas en vez de leer el código y los docs.
 
-Muchas son **de invocación manual** (`disable-model-invocation: true`): el agente no las ve ni las dispara solo; las corre la persona escribiendo `/grill-with-docs`, `/to-spec`, `/implement`, etc. Es a propósito: el humano decide cuándo grillar, especificar o implementar.
+## Construir un ticket
 
-## Flujo de trabajo
+1. Elegir el siguiente issue `ready-for-agent` sin bloqueos abiertos (`gh issue list --label ready-for-agent`). El ticket, la spec de su épica y `docs/discovery.md` son la fuente de verdad; el código existente manda sobre cualquier suposición.
+2. Rama `feat/<n>-<slug>` desde `main` actualizado.
+3. Construir el ticket completo y escribir sus tests al final (pytest + httpx en la API, Vitest + Playwright en la web). `/tdd` solo para bugs o reglas delicadas.
+4. `make lint`, `make test` y `make e2e` si toca la web. No se abre PR con algo en rojo.
+5. Commits por funcionalidad (Conventional Commits, en inglés) y PR con `/pr` y `Closes #N`. Si hubo que decidir algo que el ticket no decía, va en una sección «Decisiones» de la PR.
+6. Cuando lint y tests pasan (local y CI), el agente mergea la PR él mismo (`gh pr merge --merge --delete-branch`) y sigue con el próximo ticket sin esperar confirmación.
 
-El de Matt Pocock (ver `/ask-matt` y su `PHASE-BOUNDARIES.md`), aplicado a este proyecto. Una **funcionalidad** es lo que se piensa de una vez; en este proyecto, normalmente una fase del discovery.
+## Cuándo frenar y preguntar
 
-### 1. Pensar: una vez por funcionalidad, en una sola sesión
+- Hace falta algo que solo tiene el dueño: credenciales, cuentas, deploy, contenido real (fotos, textos de la marca).
+- Una decisión de negocio que no aparece en el ticket, la spec ni el discovery y que sería cara de revertir.
+- Algo que contradice las reglas de `CLAUDE.md`.
 
-Sin `/clear` ni `/compact` hasta terminar los tickets: el grill, la spec y los tickets salen del mismo razonamiento.
+Todo lo demás lo resuelve el agente con la opción más simple que cumpla el ticket.
 
-1. **`/research`** (opcional): si hace falta un dato externo (una API, el comportamiento del navegador de Instagram, una librería), un agente en segundo plano lo investiga en fuentes primarias y deja un archivo citado en `docs/research/`, que está en `.gitignore` y queda solo en local. Alimenta al grill; no lo reemplaza.
-2. **`/grill-with-docs`**: entrevista hasta que no quede nada asumido. Deja términos en `GLOSSARY.md` y decisiones difíciles de revertir en `docs/adr/`.
-3. **`/prototype`** (opcional): cuando una duda solo se resuelve viendo algo andando (una UI, una lógica de estados). El prototipo es descartable y queda en una rama `prototype/<nombre>`.
-4. **`/to-spec`**: la spec como issue en GitHub.
-5. **`/to-tickets`**: tickets tracer-bullet con sus bloqueos nativos, agrupados en épicas, en el tablero. **Cada ticket es el plan**: autocontenido, para que lo implemente alguien que no leyó la conversación.
+## Skills que siguen disponibles
 
-### 2. Construir: un ticket por sesión, con contexto limpio
-
-6. Por cada ticket libre de bloqueos, una **sesión nueva** con **`/implement #N`**. Esa misma sesión:
-   - crea la rama `feat/<n>-<slug>` desde `main`;
-   - construye todo el ticket y recién al final escribe sus tests, una sola vez, en las costuras acordadas en la spec;
-   - cierra con **`/code-review`** (estándares y spec) y corrige lo que encuentre;
-   - corre `make lint`, `make test` (y `make e2e` si toca la web), commitea por funcionalidad y abre la PR con **`/pr`** y `Closes #N`.
-7. La persona revisa la PR y la mergea. Los tickets sin bloqueos entre sí pueden ir en sesiones paralelas.
-
-Alternativa: **`/implement-spec`** construye todos los tickets de la spec con subagentes en paralelo sobre una rama de integración y una sola PR. Sirve cuando conviene orquestar en vez de ir ticket por ticket.
-
-### 3. Cerrar: al terminar la funcionalidad
-
-8. **`/retro`** en la sesión que se mira (antes de cerrarla): propone mejoras al **entorno**, no al código (chequeos automáticos, estándares, punteros en `CLAUDE.md`). Los errores mecánicos pasan a chequeos; los de criterio, a estándares.
-
-### Por fuera del flujo
-
-- **Bugs**: `/diagnosing-bugs` para los difíciles; después, `/retro`.
-- **Issues que no creamos nosotros**: `/triage`. Los tickets de `/to-tickets` no se triagean.
-- **Algo demasiado grande o difuso para una sesión**: `/wayfinder`, que termina en `/to-spec`.
-- **Mantenimiento**: `/improve-codebase-architecture` cada tanto.
-- **Pasar trabajo a otro agente, directorio o persona**: `/handoff`. No hace falta para implementar un ticket: el ticket ya es el plan.
-- **¿Qué skill uso?**: `/ask-matt`.
-
-## Actualizar
-
-```bash
-git clone --depth 1 https://github.com/mattpocock/skills /tmp/mp-skills
-```
-
-Comparar con `diff -r` contra `.claude/skills/` y traer lo que sirva, respetando lo que se haya adaptado acá. Actualizar el commit de arriba.
+- `/code-review`: revisión opcional antes de la PR, para cambios grandes.
+- `/pr`: cuerpo de la PR.
+- `/tdd` y `/diagnosing-bugs`: bugs y reglas delicadas.
+- `/to-spec` y `/to-tickets`: solo si aparece una funcionalidad nueva fuera del discovery.
