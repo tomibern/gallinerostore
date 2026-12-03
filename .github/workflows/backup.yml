@@ -1,0 +1,37 @@
+# Backup semanal de la base de producción (ADR 0009): pg_dump guardado como artifact
+# por 90 días. También mantiene activa la base del plan gratuito. Se puede correr a
+# mano. No hace nada hasta que el repo tiene la variable DEPLOY_ENABLED=true.
+# Restaurar: docs/deploy.md.
+name: Backup
+
+on:
+  schedule:
+    # Lunes 06:00 UTC (03:00 en Argentina).
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pg-dump:
+    name: pg_dump de producción
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dump
+        # Misma versión mayor que la base (Postgres 17). La URL es la de libpq
+        # (postgresql://…?sslmode=require), no la de SQLAlchemy de la API.
+        run: |
+          docker run --rm -e DATABASE_URL -v "$PWD:/out" postgres:17-alpine \
+            sh -c 'pg_dump --format=custom --no-owner --no-privileges \
+              --file="/out/catalog-$(date -u +%Y-%m-%d).dump" "$DATABASE_URL"'
+          ls -lh ./*.dump
+        env:
+          DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: db-backup-${{ github.run_id }}
+          path: "*.dump"
+          retention-days: 90
+          if-no-files-found: error
