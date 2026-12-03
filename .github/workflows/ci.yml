@@ -67,6 +67,12 @@ jobs:
         run: uv run alembic -x database_url="$TEST_DATABASE_URL" upgrade head
       - name: Tests
         run: uv run pytest
+      - name: Scripts del repo (make setup)
+        run: |
+          uv run ruff check ../../scripts
+          uv run ruff format --check ../../scripts
+          uv run mypy ../../scripts
+          uv run pytest -c pyproject.toml ../../scripts/tests
 
   api-image:
     name: API (imagen Docker)

@@ -5,7 +5,7 @@ SHELL := /bin/bash
 -include .env
 export
 
-ENV_FREE_GOALS := help reset hooks
+ENV_FREE_GOALS := help reset hooks setup
 ifneq (,$(filter-out $(ENV_FREE_GOALS),$(or $(MAKECMDGOALS),help)))
 ifeq (,$(wildcard .env))
 $(error Falta .env: corré `cp .env.example .env`)
@@ -14,7 +14,7 @@ endif
 
 API := apps/api
 
-.PHONY: help hooks e2e install infra storage seed admin gen-client check-client test-db migrate migrate-test dev api web test lint reset docker-api
+.PHONY: help hooks setup e2e install infra storage seed admin gen-client check-client test-db migrate migrate-test dev api web test lint reset docker-api
 
 help: ## Lista los comandos
 	@grep -hE '^[a-z-]+:.*## ' $(firstword $(MAKEFILE_LIST)) | awk -F':.*## ' '{printf "  make %-13s %s\n", $$1, $$2}'
@@ -22,6 +22,9 @@ help: ## Lista los comandos
 hooks: ## Instala los hooks de git (una vez por clon)
 	git config --unset-all core.hooksPath || true
 	uvx pre-commit@4.7.0 install --hook-type pre-commit --hook-type commit-msg
+
+setup: ## Arma una tienda nueva en un fork: nombre, marca, contacto, seed y admin (docs/new-client.md)
+	uv run --project $(API) python scripts/setup_store.py
 
 install: ## Instala dependencias de Python y JS
 	cd $(API) && uv sync
@@ -87,13 +90,15 @@ web: ## Solo la web, con recarga automática
 
 test: migrate-test ## Corre todos los tests de la API y la web
 	cd $(API) && uv run pytest
+	cd $(API) && uv run pytest -c pyproject.toml ../../scripts/tests
 	npm test -w @catalog/web
 
 e2e: ## Test de punta a punta con Playwright (con `make seed` y `make dev` corriendo con las variables del README)
 	npm run test:e2e -w @catalog/web
 
 lint: ## Revisa estilo y tipos de la API y la web (lo mismo que la CI)
-	cd $(API) && uv run ruff check . && uv run ruff format --check . && uv run mypy app tests alembic
+	cd $(API) && uv run ruff check . && uv run ruff format --check . && uv run mypy app tests alembic \
+		&& uv run ruff check ../../scripts && uv run ruff format --check ../../scripts && uv run mypy ../../scripts
 	npm run format:check
 	npm run lint -w @catalog/web
 	npm run typecheck -w @catalog/web
