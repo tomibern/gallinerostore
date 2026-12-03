@@ -2,6 +2,7 @@
 *.md
 **/node_modules
 **/.next
+**/.netlify
 **/.venv
 package-lock.json
 apps/api

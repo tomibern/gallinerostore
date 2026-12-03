@@ -5,5 +5,5 @@ import { defineConfig, globalIgnores } from "eslint/config";
 export default defineConfig([
   ...nextVitals,
   ...nextTs,
-  globalIgnores([".next/**", "next-env.d.ts", "app/brand.generated.css"]),
+  globalIgnores([".next/**", ".netlify/**", "next-env.d.ts", "app/brand.generated.css"]),
 ]);
