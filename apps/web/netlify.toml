@@ -1,0 +1,7 @@
+# Web en Netlify (ADR 0009). El workflow de deploy la construye desde la raíz del
+# monorepo con `netlify deploy --build --filter @catalog/web`. El sitio de cada cliente
+# sale de NETLIFY_SITE_ID; SITE_URL, API_INTERNAL_URL y MEDIA_INTERNAL_URL van en las
+# variables del sitio (ver docs/deploy.md). Netlify suma solo su adaptador de Next.
+[build]
+  command = "npm run build"
+  publish = ".next"
