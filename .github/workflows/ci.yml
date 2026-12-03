@@ -1,5 +1,5 @@
 # Calidad en cada push a main y en cada PR: estilo, tipos, tests y build.
-# No despliega nada (el deploy llega en la fase 5).
+# El deploy corre aparte, cuando esta CI termina en verde en main (deploy.yml).
 name: CI
 
 on:
