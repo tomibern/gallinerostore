@@ -1,0 +1,75 @@
+# Deploy a producción (ADR 0009) cuando la CI de main termina en verde, o a mano.
+# Primero la API, con sus migraciones en el release_command de Fly; después la web,
+# así la web nueva nunca llama a una API vieja. No hace nada hasta que el repo tiene
+# la variable DEPLOY_ENABLED=true. Variables y secrets: docs/deploy.md.
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+# Un deploy a la vez y sin cortar el que está corriendo.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: API (Fly.io)
+    if: >-
+      vars.DEPLOY_ENABLED == 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+       github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: superfly/flyctl-actions/setup-flyctl@1.6
+        with:
+          version: 0.5.25
+      - name: Deploy y migraciones
+        run: flyctl deploy --remote-only --app "$FLY_APP"
+        env:
+          FLY_APP: ${{ vars.FLY_APP }}
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+
+  web:
+    name: Web (Netlify)
+    needs: api
+    runs-on: ubuntu-latest
+    env:
+      # Las rewrites de Next (/api y /media, ADR 0003) se resuelven en el build.
+      SITE_URL: ${{ vars.SITE_URL }}
+      API_INTERNAL_URL: ${{ vars.API_INTERNAL_URL }}
+      MEDIA_INTERNAL_URL: ${{ vars.MEDIA_INTERNAL_URL }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Build y deploy
+        run: >-
+          npx --yes netlify-cli@27.22.0 deploy --build --prod
+          --filter @catalog/web --site "$NETLIFY_SITE_ID"
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ vars.NETLIFY_SITE_ID }}
+      - name: El sitio responde y llega a la API
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if curl -fsS "$SITE_URL/api/health"; then exit 0; fi
+            sleep 10
+          done
+          echo "::error title=Sitio caído::$SITE_URL/api/health no respondió 200"
+          exit 1
