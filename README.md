@@ -5,6 +5,9 @@ Catálogo web de indumentaria de fútbol donde cada consulta termina en WhatsApp
 - Alcance, modelo de datos y decisiones: [docs/discovery.md](docs/discovery.md)
 - Glosario: [GLOSSARY.md](GLOSSARY.md)
 - Decisiones de arquitectura: [docs/adr/](docs/adr/)
+- Deploy a producción: [docs/deploy.md](docs/deploy.md)
+- Crear un cliente nuevo (`make setup`): [docs/new-client.md](docs/new-client.md)
+- Qué se personaliza por cliente: [docs/customization.md](docs/customization.md)
 - Cómo trabajo con agentes: [docs/agents/skills.md](docs/agents/skills.md)
 
 ## Estructura
@@ -99,6 +102,7 @@ Postgres se publica en el puerto 5433 para no chocar con un Postgres instalado e
 
 | Comando | Qué hace |
 |---|---|
+| `make setup` | Arma una tienda nueva en un fork |
 | `make dev` | Levanta todo |
 | `make seed` | Carga los datos de `config/seed.toml` |
 | `make gen-client` | Regenera el cliente TypeScript después de cambiar la API |
