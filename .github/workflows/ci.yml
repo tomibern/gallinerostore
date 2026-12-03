@@ -75,6 +75,10 @@ jobs:
       - uses: actions/checkout@v7
       - name: Build de la imagen de producción
         run: docker build -f apps/api/Dockerfile --target prod -t catalog-api .
+      # La imagen no trae las dependencias de dev: importar la app y la CLI detecta
+      # un import que solo existe en desarrollo (por ejemplo, los stubs de boto3).
+      - name: La app arranca sin dependencias de dev
+        run: docker run --rm catalog-api python -c "import app.main, app.cli"
 
   api-client:
     name: Cliente de la API (al día con el OpenAPI)
