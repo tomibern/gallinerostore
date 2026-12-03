@@ -29,7 +29,9 @@ from app.modules.catalog.models import (
 )
 from app.modules.catalog.repository import AdminListingQuery, Filter, ListingQuery
 from app.modules.catalog.schemas import (
+    MAX_FUN_FACTS,
     MAX_NAME_LENGTH,
+    MAX_STATS,
     AdminProduct,
     AdminProductCreate,
     AdminProductList,
@@ -38,6 +40,7 @@ from app.modules.catalog.schemas import (
     AdminProductQuery,
     AdminSizeAvailability,
     AdminSizeOut,
+    AdminStoryItem,
     CatalogFeatures,
     CatalogOptions,
     CategoryFacetValue,
@@ -51,6 +54,7 @@ from app.modules.catalog.schemas import (
     ProductList,
     ProductListItem,
     ProductSizeOut,
+    StoryItemIn,
     StoryItemOut,
 )
 from app.modules.media.admin_service import images_out
@@ -501,6 +505,31 @@ TRANSITIONS: dict[ProductStatus, frozenset[ProductStatus]] = {
 }
 
 
+def _story_problems(story: Sequence[StoryItemIn] | None) -> list[FieldProblem]:
+    """Un hito necesita año y anécdota; hasta 3 cifras y un dato curioso."""
+    if story is None:
+        return []
+    problems: list[FieldProblem] = []
+    for position, item in enumerate(story):
+        if item.kind is StoryItemKind.MILESTONE:
+            if item.year is None:
+                problems.append(
+                    FieldProblem(("story", position, "year"), "missing", "Un hito lleva año.")
+                )
+            if not item.body:
+                problems.append(
+                    FieldProblem(
+                        ("story", position, "body"), "missing", "Un hito lleva su anécdota."
+                    )
+                )
+    kinds = [item.kind for item in story]
+    if kinds.count(StoryItemKind.STAT) > MAX_STATS:
+        problems.append(FieldProblem(("story",), "too_many_stats", f"Hasta {MAX_STATS} cifras."))
+    if kinds.count(StoryItemKind.FUN_FACT) > MAX_FUN_FACTS:
+        problems.append(FieldProblem(("story",), "too_many_fun_facts", "Un solo dato curioso."))
+    return problems
+
+
 def _status_problems(product: Product, wanted: ProductStatus | None) -> list[FieldProblem]:
     if wanted is None or wanted is product.status:
         return []
@@ -583,6 +612,7 @@ async def catalog_options(session: AsyncSession, store: StoreConfig) -> CatalogO
             collections=store.features.collections,
             versions=store.features.versions,
             on_order=store.features.on_order,
+            product_story=store.features.product_story,
         ),
     )
 
@@ -607,6 +637,10 @@ def _admin_product_out(product: Product, store: StoreConfig, media_base_url: str
             for size, status in _own_sizes(product)
         ],
         images=images_out(product.images, media_base_url),
+        story=[
+            AdminStoryItem(kind=item.kind, year=item.year, title=item.title, body=item.body)
+            for item in product.story_items
+        ],
     )
 
 
@@ -714,6 +748,7 @@ async def _save(
     group = groups.get(category.size_group, []) if category else []
     problems += _size_problems(body, sale_mode, group)
     problems += _status_problems(product, body.status)
+    problems += _story_problems(body.story)
     if problems:
         raise InvalidProductError(problems)
     assert category is not None  # sin categoría habría un problema anotado
@@ -745,6 +780,18 @@ async def _save(
     if body.price is not None:
         product.price = body.price
     product.sale_mode = sale_mode
+    if body.story is not None:
+        # Se reemplaza entera, en el orden que llega. Solo los hitos llevan año.
+        product.story_items = [
+            ProductStoryItem(
+                kind=item.kind,
+                year=item.year if item.kind is StoryItemKind.MILESTONE else None,
+                title=item.title,
+                body=item.body,
+                sort_order=position,
+            )
+            for position, item in enumerate(body.story)
+        ]
     if body.status is not None:
         product.status = body.status
         if body.status is ProductStatus.ARCHIVED:
@@ -784,6 +831,7 @@ async def create_product(
         tags=[],
         sizes=[],
         images=[],
+        story_items=[],
     )
     return await _save(session, store, media_base_url, product, body, creating=True)
 
