@@ -283,7 +283,6 @@ async def _upsert_product(
     product.sale_mode = seed.sale_mode
     product.status = seed.status
     product.price = seed.price
-    product.featured = seed.featured
     product.sort_order = position
     product.tags = [
         _resolve(lookups.tags, slug, kind="etiqueta", product_slug=seed.slug) for slug in seed.tags
@@ -305,6 +304,8 @@ async def _upsert_product(
         )
         for position, item in enumerate(seed.story)
     ]
+    # Al final: busca la última posición en la base, y esa consulta hace flush.
+    await service.set_featured(session, product, seed.featured)
     await repository.flush(session)
     if not await repository.has_images(session, product.id):
         # Fotos de prueba solo si no tiene ninguna: repetir el seed no duplica.

@@ -6,6 +6,8 @@ import {
   createApiClient,
   type AdminFilter,
   type AdminImage,
+  type FeaturedItem,
+  type FeaturedList,
   type AdminOut,
   type AdminProduct,
   type AdminProductCreate,
@@ -35,6 +37,8 @@ import { fieldErrors, type FieldErrors } from "./admin-settings";
 export type {
   AdminFilter,
   AdminImage,
+  FeaturedItem,
+  FeaturedList,
   AdminOut,
   AdminProduct,
   AdminProductCreate,
@@ -359,4 +363,17 @@ export function duplicateAdminProduct(code: string): Promise<ApiResult<AdminProd
   return withFieldErrors(
     api.POST("/admin/products/{code}/duplicate", { params: { path: { code } } }),
   );
+}
+
+/** Los destacados en el orden de la home (ocultos incluidos). Sin sesión, null. */
+export async function getFeatured(): Promise<FeaturedList | null> {
+  const { data, response } = await api.GET("/admin/featured", { cache: "no-store" });
+  if (data) return data;
+  if (response.status === 401) return null;
+  throw new Error(`GET /admin/featured respondió ${response.status}`);
+}
+
+/** Guarda el orden de los destacados (todos los códigos, una vez cada uno). */
+export function saveFeaturedOrder(codes: string[]): Promise<ApiResult<FeaturedList>> {
+  return withFieldErrors(api.PUT("/admin/featured", { body: { codes } }));
 }

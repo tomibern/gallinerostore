@@ -113,9 +113,11 @@ test("en escritorio, los talles sin stock van tachados y la estrella marca los d
         .locator("[data-size-status]")
         .evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.sizeStatus)),
     ).resolves.toEqual(item.sizes.map((size) => size.status));
-    await expect(
-      row.getByRole("img", { name: item.featured ? "Destacado" : "No destacado" }),
-    ).toBeVisible();
+    // La estrella marca los destacados (un botón, salvo en los archivados).
+    await expect(row.locator("td [data-featured]")).toHaveAttribute(
+      "data-featured",
+      String(item.featured),
+    );
   }
 });
 

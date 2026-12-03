@@ -46,6 +46,8 @@ from app.modules.catalog.schemas import (
     CategoryFacetValue,
     CategoryOption,
     FacetValue,
+    FeaturedItem,
+    FeaturedList,
     ImageOut,
     NamedRef,
     ProductDetail,
@@ -636,6 +638,7 @@ def _admin_product_out(product: Product, store: StoreConfig, media_base_url: str
             AdminSizeAvailability(label=size.label, in_stock=status is SizeStatus.IN_STOCK)
             for size, status in _own_sizes(product)
         ],
+        featured=product.featured,
         images=images_out(product.images, media_base_url),
         story=[
             AdminStoryItem(kind=item.kind, year=item.year, title=item.title, body=item.body)
@@ -749,6 +752,11 @@ async def _save(
     problems += _size_problems(body, sale_mode, group)
     problems += _status_problems(product, body.status)
     problems += _story_problems(body.story)
+    archived_after = (body.status or product.status) is ProductStatus.ARCHIVED
+    if body.featured and archived_after:
+        problems.append(
+            FieldProblem(("featured",), "archived", "Un producto archivado no se destaca.")
+        )
     if problems:
         raise InvalidProductError(problems)
     assert category is not None  # sin categoría habría un problema anotado
@@ -792,10 +800,12 @@ async def _save(
             )
             for position, item in enumerate(body.story)
         ]
+    if body.featured is not None:
+        await set_featured(session, product, body.featured)
     if body.status is not None:
         product.status = body.status
         if body.status is ProductStatus.ARCHIVED:
-            product.featured = False  # archivar quita el destacado
+            await set_featured(session, product, False)  # archivar quita el destacado
 
     if sale_mode is SaleMode.ON_ORDER:
         product.sizes = []
@@ -911,3 +921,58 @@ async def duplicate_product(
     repository.add(session, copy)
     await repository.commit(session)
     return _admin_product_out(copy, store, media_base_url)
+
+
+async def set_featured(session: AsyncSession, product: Product, featured: bool) -> None:
+    """Marca o desmarca un destacado. Uno nuevo va al final; uno que ya estaba conserva
+    su lugar; desmarcarlo lo saca de la lista."""
+    if featured and product.featured_position is None:
+        last = await repository.last_featured_position(session)
+        product.featured_position = 0 if last is None else last + 1
+    elif not featured:
+        product.featured_position = None
+    product.featured = featured
+
+
+def _featured_out(products: Sequence[Product], media_base_url: str) -> FeaturedList:
+    return FeaturedList(
+        items=[
+            FeaturedItem(
+                code=product.code,
+                name=product.name,
+                status=product.status,
+                cover=_image_out(product.images[0], media_base_url) if product.images else None,
+            )
+            for product in products
+        ]
+    )
+
+
+async def featured_list(session: AsyncSession, media_base_url: str) -> FeaturedList:
+    """Los destacados en el orden de la home, ocultos incluidos."""
+    return _featured_out(await repository.featured_products(session), media_base_url)
+
+
+async def reorder_featured(
+    session: AsyncSession, media_base_url: str, codes: Sequence[str]
+) -> FeaturedList:
+    """Ordena los destacados. ``codes`` tiene que nombrarlos a todos una vez (sin
+    distinguir mayúsculas). No toca ``sort_order``: el orden de las secciones no cambia."""
+    products = await repository.featured_products(session)
+    by_code = {product.code.lower(): product for product in products}
+    wanted = [code.lower() for code in codes]
+    if sorted(wanted) != sorted(by_code):
+        raise InvalidProductError(
+            [
+                FieldProblem(
+                    ("codes",),
+                    "order_mismatch",
+                    "El orden tiene que incluir cada destacado una sola vez.",
+                )
+            ]
+        )
+    ordered = [by_code[code] for code in wanted]
+    for position, product in enumerate(ordered):
+        product.featured_position = position
+    await repository.commit(session)
+    return _featured_out(ordered, media_base_url)

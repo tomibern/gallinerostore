@@ -41,6 +41,7 @@ type Price = (product: AdminProductListItem) => React.ReactNode;
 type ProductStatus = AdminProductListItem["status"];
 type OnStatus = (product: AdminProductListItem, status: ProductStatus) => void;
 type OnDuplicate = (product: AdminProductListItem) => void;
+type OnFeatured = (product: AdminProductListItem, featured: boolean) => void;
 
 /**
  * El precio editable en la fila: se tipea en la moneda y se guarda al salir del campo
@@ -249,12 +250,10 @@ function SizeSummaryText({ product }: { product: AdminProductListItem }) {
   }
 }
 
-function FeaturedStar({ featured }: { featured: boolean }) {
+function StarIcon({ featured }: { featured: boolean }) {
   return (
     <svg
-      role="img"
-      aria-label={t(featured ? "admin.products.featured" : "admin.products.notFeatured")}
-      data-featured={featured}
+      aria-hidden="true"
       width="20"
       height="20"
       viewBox="0 0 24 24"
@@ -266,6 +265,38 @@ function FeaturedStar({ featured }: { featured: boolean }) {
     >
       <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />
     </svg>
+  );
+}
+
+/** La estrella de la fila: marca o desmarca el destacado. Un archivado no se destaca. */
+function FeaturedStar({
+  product,
+  onFeatured,
+}: {
+  product: AdminProductListItem;
+  onFeatured: OnFeatured;
+}) {
+  const { featured } = product;
+  const label = t(featured ? "admin.products.featured" : "admin.products.notFeatured");
+  if (product.status === "archived") {
+    return (
+      <span role="img" aria-label={label} data-featured={featured}>
+        <StarIcon featured={featured} />
+      </span>
+    );
+  }
+  return (
+    <button
+      type="button"
+      aria-pressed={featured}
+      aria-label={t("admin.products.toggleFeatured", { name: product.name })}
+      title={label}
+      data-featured={featured}
+      onClick={() => onFeatured(product, !featured)}
+      className="relative z-10 flex size-10 items-center justify-center hover:bg-bg"
+    >
+      <StarIcon featured={featured} />
+    </button>
   );
 }
 
@@ -293,12 +324,14 @@ function ProductTable({
   locale,
   onStatus,
   onDuplicate,
+  onFeatured,
 }: {
   items: AdminProductListItem[];
   price: Price;
   locale: string;
   onStatus: OnStatus;
   onDuplicate: OnDuplicate;
+  onFeatured: OnFeatured;
 }) {
   const th = "px-2 py-2.5 text-left text-xs font-bold tracking-wider whitespace-nowrap uppercase";
   const td = "border-b border-border px-2 py-2.5 align-middle text-sm";
@@ -367,7 +400,7 @@ function ProductTable({
                 <StatusBadges product={product} />
               </td>
               <td className={td}>
-                <FeaturedStar featured={product.featured} />
+                <FeaturedStar product={product} onFeatured={onFeatured} />
               </td>
               <td className={td}>
                 <div className="flex items-center gap-2">
@@ -388,11 +421,13 @@ function ProductCards({
   price,
   onStatus,
   onDuplicate,
+  onFeatured,
 }: {
   items: AdminProductListItem[];
   price: Price;
   onStatus: OnStatus;
   onDuplicate: OnDuplicate;
+  onFeatured: OnFeatured;
 }) {
   return (
     <ul className="flex flex-col md:hidden">
@@ -426,7 +461,8 @@ function ProductCards({
             </div>
             <div className="flex flex-col items-end gap-2">
               {price(product)}
-              <div className="flex gap-2">
+              <div className="flex items-center gap-2">
+                <FeaturedStar product={product} onFeatured={onFeatured} />
                 <QuickStatus product={product} onStatus={onStatus} />
                 <DuplicateButton product={product} onDuplicate={onDuplicate} />
               </div>
@@ -490,6 +526,16 @@ export function ProductList({ priceFormat }: { priceFormat: PriceFormat }) {
     if (result.status === "ok") return router.push(adminProductPath(result.data.code));
     if (result.status === "unauthorized") return toLogin();
     setStatusError(t("admin.products.duplicateError"));
+  };
+
+  const toggleFeatured: OnFeatured = async (product, featured) => {
+    setStatusError("");
+    patchItem(product.code, { featured }); // se ve enseguida; si falla, vuelve
+    const result = await updateAdminProduct(product.code, { featured });
+    if (result.status === "ok") return patchItem(product.code, { featured: result.data.featured });
+    patchItem(product.code, { featured: product.featured });
+    if (result.status === "unauthorized") return toLogin();
+    setStatusError(t("admin.products.statusError"));
   };
 
   function patchItem(code: string, changes: Partial<AdminProductListItem>) {
@@ -678,12 +724,14 @@ export function ProductList({ priceFormat }: { priceFormat: PriceFormat }) {
             locale={priceFormat.locale}
             onStatus={changeStatus}
             onDuplicate={duplicate}
+            onFeatured={toggleFeatured}
           />
           <ProductCards
             items={loaded.items}
             price={price}
             onStatus={changeStatus}
             onDuplicate={duplicate}
+            onFeatured={toggleFeatured}
           />
           {loaded.hasMore && (
             <Button

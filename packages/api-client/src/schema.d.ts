@@ -404,6 +404,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/featured": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Featured
+         * @description Los destacados en el orden de la home. Los ocultos conservan su lugar, pero la home
+         *     solo muestra los publicados.
+         */
+        get: operations["get_featured_admin_featured_get"];
+        /**
+         * Put Featured
+         * @description Ordena los destacados (todos los códigos, una vez cada uno). No cambia el orden de
+         *     las secciones.
+         */
+        put: operations["put_featured_admin_featured_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/products/{code}/images": {
         parameters: {
             query?: never;
@@ -562,6 +588,11 @@ export interface components {
              */
             sizes: components["schemas"]["AdminSizeAvailability"][];
             /**
+             * Featured
+             * @description Destacado en la home.
+             */
+            featured: boolean;
+            /**
              * Images
              * @description Las fotos en orden: la primera es la portada.
              */
@@ -622,6 +653,11 @@ export interface components {
              * @description La historia entera, en orden: reemplaza la anterior. Hasta 3 cifras y un dato curioso; vacía, no aparece en la tienda.
              */
             story?: components["schemas"]["StoryItemIn"][] | null;
+            /**
+             * Featured
+             * @description Destacado en la home. Marcarlo lo pone al final de los destacados; un archivado no se puede destacar.
+             */
+            featured?: boolean | null;
             /** @description Estado nuevo: borrador → publicado ↔ oculto → archivado; archivado → oculto. Nada vuelve a borrador. Publicar exige al menos una foto; archivar quita el destacado. */
             status?: components["schemas"]["ProductStatus"] | null;
         };
@@ -740,6 +776,11 @@ export interface components {
              * @description La historia entera, en orden: reemplaza la anterior. Hasta 3 cifras y un dato curioso; vacía, no aparece en la tienda.
              */
             story?: components["schemas"]["StoryItemIn"][] | null;
+            /**
+             * Featured
+             * @description Destacado en la home. Marcarlo lo pone al final de los destacados; un archivado no se puede destacar.
+             */
+            featured?: boolean | null;
             /** @description Estado nuevo: borrador → publicado ↔ oculto → archivado; archivado → oculto. Nada vuelve a borrador. Publicar exige al menos una foto; archivar quita el destacado. */
             status?: components["schemas"]["ProductStatus"] | null;
         };
@@ -1033,6 +1074,32 @@ export interface components {
              * @description La respuesta, en Markdown.
              */
             answer_md: string;
+        };
+        /**
+         * FeaturedItem
+         * @description Un destacado, en el orden de la home. Los ocultos conservan su lugar pero la home
+         *     no los muestra.
+         */
+        FeaturedItem: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            status: components["schemas"]["ProductStatus"];
+            cover: components["schemas"]["ImageOut"] | null;
+        };
+        /** FeaturedList */
+        FeaturedList: {
+            /** Items */
+            items: components["schemas"]["FeaturedItem"][];
+        };
+        /**
+         * FeaturedOrder
+         * @description El orden nuevo: todos los códigos destacados, una vez cada uno.
+         */
+        FeaturedOrder: {
+            /** Codes */
+            codes: string[];
         };
         /**
          * GeneralContactClick
@@ -2787,6 +2854,86 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    get_featured_admin_featured_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                admin_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeaturedList"];
+                };
+            };
+            /** @description Sin sesión vigente. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_featured_admin_featured_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Requested-With"?: string | null;
+            };
+            path?: never;
+            cookie?: {
+                admin_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeaturedOrder"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeaturedList"];
+                };
+            };
+            /** @description Sin sesión vigente. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ``order_mismatch``: falta o sobra un destacado. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
