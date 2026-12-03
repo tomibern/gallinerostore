@@ -93,6 +93,7 @@ Postgres se publica en el puerto 5433 para no chocar con un Postgres instalado e
 
 - **Hooks de git** (`make hooks`, una vez por clon): antes de cada commit corren ruff, mypy, Prettier y ESLint sobre los archivos cambiados; si algo falla, el commit no se crea. En el mensaje se quita cualquier atribución de Claude.
 - **CI** (GitHub Actions, `.github/workflows/ci.yml`): en cada push a `main` y en cada PR corre lint, tipos y tests de la API contra Postgres y RustFS, el build de la imagen de la API, y formato, lint, tipos y tests de la web. `make lint` y `make test` corren lo mismo en local.
+- **Deploy** (`.github/workflows/deploy.yml`): con la CI de `main` en verde publica la API en Fly.io (con sus migraciones) y después la web en Netlify. Un backup semanal de la base queda como artifact (`backup.yml`). La configuración de producción y los pasos del dueño están en [`docs/deploy.md`](docs/deploy.md).
 
 ## Comandos
 
