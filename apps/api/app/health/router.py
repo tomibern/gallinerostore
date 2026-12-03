@@ -1,12 +1,11 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Response, status
-from mypy_boto3_s3 import S3Client
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.core.config import Settings, get_settings
 from app.core.db import get_engine
-from app.core.storage import get_s3
+from app.core.storage import S3Client, get_s3
 from app.health import service
 from app.health.schemas import Health
 

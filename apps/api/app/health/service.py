@@ -1,10 +1,10 @@
 """Chequeos de salud de la infraestructura."""
 
 import anyio
-from mypy_boto3_s3 import S3Client
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from app.core.storage import S3Client
 from app.health.schemas import Health, HealthChecks, Status
 
 

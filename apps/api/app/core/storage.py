@@ -2,14 +2,20 @@
 
 import json
 from collections.abc import Sequence
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated, Any
 
 import boto3
 from botocore.config import Config
 from fastapi import Depends, Request
-from mypy_boto3_s3 import S3Client
 
 from app.core.config import Settings, get_settings
+
+# Los stubs de boto3 son una dependencia de desarrollo: la imagen de producción no los
+# trae. mypy ve el tipo real; en ejecución (FastAPI lee las anotaciones) es Any.
+if TYPE_CHECKING:
+    from mypy_boto3_s3 import S3Client as S3Client
+else:
+    S3Client = Any
 
 
 def create_s3_client(settings: Settings, *, read_timeout: int = 5) -> S3Client:
