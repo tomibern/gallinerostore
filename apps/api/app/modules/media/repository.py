@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.modules.catalog.models import Product
+from app.modules.settings.models import HomeSlide
 
 
 async def product_with_images(session: AsyncSession, code: str) -> Product | None:
@@ -15,6 +16,24 @@ async def product_with_images(session: AsyncSession, code: str) -> Product | Non
         .options(selectinload(Product.images))
     )
     return await session.scalar(stmt)
+
+
+async def block_slides(session: AsyncSession, block: str) -> list[HomeSlide]:
+    """Las fotos de un bloque, en orden."""
+    stmt = (
+        select(HomeSlide)
+        .where(HomeSlide.block == block)
+        .order_by(HomeSlide.sort_order, HomeSlide.id)
+    )
+    return list((await session.scalars(stmt)).all())
+
+
+def add(session: AsyncSession, slide: HomeSlide) -> None:
+    session.add(slide)
+
+
+async def delete(session: AsyncSession, slide: HomeSlide) -> None:
+    await session.delete(slide)
 
 
 async def commit(session: AsyncSession) -> None:

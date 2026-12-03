@@ -491,6 +491,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/home-blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Home Blocks
+         * @description Los bloques de la home declarados en la configuración, con todas sus fotos.
+         */
+        get: operations["get_home_blocks_admin_home_blocks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/home-blocks/{block}/slides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Home Slide
+         * @description Suma una foto al final del carrusel del bloque (hasta 4) y devuelve todas.
+         */
+        post: operations["upload_home_slide_admin_home_blocks__block__slides_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/home-blocks/{block}/slides/{slide_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Home Slide
+         * @description Borra la foto y su archivo. Devuelve las que quedan, en orden.
+         */
+        delete: operations["delete_home_slide_admin_home_blocks__block__slides__slide_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Home Slide
+         * @description Cambia el texto alternativo de una foto. Devuelve todas las del bloque.
+         */
+        patch: operations["update_home_slide_admin_home_blocks__block__slides__slide_id__patch"];
+        trace?: never;
+    };
+    "/admin/home-blocks/{block}/slides/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Reorder Home Slides
+         * @description Ordena las fotos del carrusel según ``ids``.
+         */
+        put: operations["reorder_home_slides_admin_home_blocks__block__slides_order_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -502,6 +586,16 @@ export interface components {
          * @enum {string}
          */
         AdminFilter: "all" | "stock" | "on_order" | "sold_out" | "draft" | "hidden" | "archived";
+        /**
+         * AdminHomeBlock
+         * @description Un bloque de la home declarado en la configuración, con sus fotos en orden.
+         */
+        AdminHomeBlock: {
+            /** Key */
+            key: string;
+            /** Slides */
+            slides: components["schemas"]["AdminSlide"][];
+        };
         /**
          * AdminImage
          * @description Una foto de un producto como la ve el editor.
@@ -833,6 +927,24 @@ export interface components {
             /** @description En un producto de stock, in_stock u out_of_stock (se muestra tachado), aunque esté agotado; en un encargue, on_order para todos los talles de su grupo. */
             status: components["schemas"]["SizeStatus"];
         };
+        /**
+         * AdminSlide
+         * @description Una foto del carrusel de un bloque de la home, como la ve el panel.
+         */
+        AdminSlide: {
+            /** Id */
+            id: number;
+            /**
+             * Full
+             * @description Ruta de la foto (lado mayor 1600 px), bajo /media.
+             */
+            full: string;
+            /**
+             * Alt
+             * @description Texto alternativo, editable.
+             */
+            alt: string;
+        };
         /** AdminStoryItem */
         AdminStoryItem: {
             kind: components["schemas"]["StoryItemKind"];
@@ -849,6 +961,20 @@ export interface components {
          * @enum {string}
          */
         Availability: "in_stock" | "on_order" | "sold_out_on_order" | "sold_out";
+        /** Body_upload_home_slide_admin_home_blocks__block__slides_post */
+        Body_upload_home_slide_admin_home_blocks__block__slides_post: {
+            /**
+             * File
+             * @description La foto: JPEG, PNG, WebP o HEIC.
+             */
+            file: string;
+            /**
+             * Alt
+             * @description Texto alternativo.
+             * @default
+             */
+            alt: string;
+        };
         /** Body_upload_product_image_admin_products__code__images_post */
         Body_upload_product_image_admin_products__code__images_post: {
             /**
@@ -1717,6 +1843,14 @@ export interface components {
          * @enum {string}
          */
         SizeStatus: "in_stock" | "out_of_stock" | "on_order";
+        /** SlideAlt */
+        SlideAlt: {
+            /**
+             * Alt
+             * @description Texto alternativo de la foto.
+             */
+            alt: string;
+        };
         /**
          * SourceCount
          * @description Origen de las visitas: el utm_source tal cual, o ninguno («directo / otros»).
@@ -3079,6 +3213,246 @@ export interface operations {
                 content?: never;
             };
             /** @description Pedido inválido (``type``): ``not_an_image``, ``too_large``, ``too_many_images`` (hasta 6) u ``order_mismatch``. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_home_blocks_admin_home_blocks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                admin_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminHomeBlock"][];
+                };
+            };
+            /** @description Sin sesión vigente. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_home_slide_admin_home_blocks__block__slides_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Requested-With"?: string | null;
+            };
+            path: {
+                block: string;
+            };
+            cookie?: {
+                admin_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_home_slide_admin_home_blocks__block__slides_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSlide"][];
+                };
+            };
+            /** @description Sin sesión vigente. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El bloque no está en la configuración, o la foto no es suya. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pedido inválido (``type``): ``not_an_image``, ``too_large``, ``too_many_images`` (hasta 4) u ``order_mismatch``. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_home_slide_admin_home_blocks__block__slides__slide_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Requested-With"?: string | null;
+            };
+            path: {
+                block: string;
+                slide_id: number;
+            };
+            cookie?: {
+                admin_session?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSlide"][];
+                };
+            };
+            /** @description Sin sesión vigente. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El bloque no está en la configuración, o la foto no es suya. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pedido inválido (``type``): ``not_an_image``, ``too_large``, ``too_many_images`` (hasta 4) u ``order_mismatch``. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_home_slide_admin_home_blocks__block__slides__slide_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Requested-With"?: string | null;
+            };
+            path: {
+                block: string;
+                slide_id: number;
+            };
+            cookie?: {
+                admin_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SlideAlt"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSlide"][];
+                };
+            };
+            /** @description Sin sesión vigente. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El bloque no está en la configuración, o la foto no es suya. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pedido inválido (``type``): ``not_an_image``, ``too_large``, ``too_many_images`` (hasta 4) u ``order_mismatch``. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reorder_home_slides_admin_home_blocks__block__slides_order_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Requested-With"?: string | null;
+            };
+            path: {
+                block: string;
+            };
+            cookie?: {
+                admin_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImageOrder"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSlide"][];
+                };
+            };
+            /** @description Sin sesión vigente. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El bloque no está en la configuración, o la foto no es suya. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pedido inválido (``type``): ``not_an_image``, ``too_large``, ``too_many_images`` (hasta 4) u ``order_mismatch``. */
             422: {
                 headers: {
                     [name: string]: unknown;

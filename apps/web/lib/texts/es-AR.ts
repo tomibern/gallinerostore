@@ -392,6 +392,23 @@ export const esAR = {
   "admin.featured.save": "Guardar orden de destacados",
   "admin.featured.changed": "Cambió la lista de destacados: la volvimos a cargar. Ordená de nuevo.",
 
+  // Fotos de los carruseles de la home (Contenido y ajustes)
+  "admin.slides.title": "Fotos de la home",
+  "admin.slides.hint":
+    "Cada bloque de la home tiene su carrusel: hasta {max} fotos. Ordenalas con las flechas o arrastrándolas. Los cambios se ven en la próxima visita.",
+  "admin.slides.alt": "Texto alternativo de la foto {n}",
+  "admin.slides.altHint": "Qué se ve en la foto, para quien no la ve.",
+  "admin.slides.altSaved": "Guardado",
+  "admin.slides.moveBefore": "Mover la foto {n} antes",
+  "admin.slides.moveAfter": "Mover la foto {n} después",
+  "admin.slides.delete": "Borrar la foto {n}",
+  "admin.slides.confirmDelete": "¿Borrar esta foto del carrusel?",
+  "admin.slides.add": "Agregar foto",
+  "admin.slides.full": "Este bloque ya tiene {max} fotos.",
+  "admin.slides.loadError":
+    "No pudimos cargar las fotos de la home. Revisá tu conexión y probá de nuevo.",
+  "admin.slides.error.tooMany": "Un bloque tiene hasta {max} fotos.",
+
   // Fotos del producto en el editor
   "admin.photos.title": "Fotos",
   "admin.photos.hint":
