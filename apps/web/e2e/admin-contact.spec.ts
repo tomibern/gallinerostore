@@ -61,6 +61,7 @@ test("cambiar la plantilla de talle disponible cambia el link de WhatsApp del de
   const marker = `e2e-${Date.now()}`;
 
   try {
+    await page.getByRole("button", { name: /^Talle disponible/ }).click();
     const template = page.getByLabel("Talle disponible", { exact: true });
     await template.fill(`Consulta ${marker}: `);
     await page.getByRole("button", { name: "Insertar Talle en «Talle disponible»" }).click();
@@ -92,7 +93,11 @@ test("un WhatsApp inválido muestra el error en su campo y no se guarda", async 
     ((await (await page.request.get("/api/admin/settings")).json()) as Settings).contact_channels;
   const before = await contact();
 
+  await page.getByRole("button", { name: /^Contacto/ }).click();
   await page.getByLabel("WhatsApp", { exact: true }).fill("123");
+  // Cerrar el desplegable no pierde lo editado; el error lo vuelve a abrir.
+  await page.getByRole("button", { name: /^Contacto/ }).click();
+  await expect(page.getByLabel("WhatsApp", { exact: true })).toBeHidden();
   await page.getByRole("button", { name: "Guardar", exact: true }).click();
 
   await expect(
@@ -102,6 +107,8 @@ test("un WhatsApp inválido muestra el error en su campo y no se guarda", async 
     "aria-invalid",
     "true",
   );
+  await expect(page.getByLabel("WhatsApp", { exact: true })).toBeFocused();
+  await expect(page.getByLabel("WhatsApp", { exact: true })).toHaveValue("123");
   // Solo el contacto: la otra prueba puede estar guardando una plantilla al mismo tiempo.
   expect(await contact()).toEqual(before);
 });
@@ -110,6 +117,7 @@ test("la vista previa muestra el mensaje armado por la API con un producto real"
   page,
 }) => {
   await logIn(page);
+  await page.getByRole("button", { name: /^Talle disponible/ }).click();
   const template = page.getByLabel("Talle disponible", { exact: true });
   await template.fill("Vista {code}");
 
@@ -118,7 +126,33 @@ test("la vista previa muestra el mensaje armado por la API con un producto real"
   await expect(page.getByRole("status").filter({ hasText: /^Con / })).toContainText(/Vista \S+/);
   // Solo vista previa: no se guardó.
   await page.reload();
+  await page.getByRole("button", { name: /^Talle disponible/ }).click();
   await expect(page.getByLabel("Talle disponible", { exact: true })).not.toHaveValue(
     "Vista {code}",
   );
+});
+
+test("al entrar, los desplegables están cerrados y resumen su valor", async ({ page }) => {
+  await logIn(page);
+  const settings = (await (await page.request.get("/api/admin/settings")).json()) as {
+    contact_channels: { whatsapp: { number: string } | null };
+    message_templates: Record<string, string>;
+  };
+
+  const contact = page.getByRole("button", { name: /^Contacto/ });
+  await expect(contact).toHaveAttribute("aria-expanded", "false");
+  if (settings.contact_channels.whatsapp) {
+    await expect(contact).toContainText(settings.contact_channels.whatsapp.number);
+  }
+  const template = page.getByRole("button", { name: /^Talle disponible/ });
+  await expect(template).toHaveAttribute("aria-expanded", "false");
+  const firstWords = settings.message_templates.stock.replace(/\s+/g, " ").trim().slice(0, 15);
+  await expect(template).toContainText(firstWords);
+  await expect(page.getByLabel("Talle disponible", { exact: true })).toBeHidden();
+
+  // Con el teclado: Enter lo abre.
+  await template.focus();
+  await page.keyboard.press("Enter");
+  await expect(template).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByLabel("Talle disponible", { exact: true })).toBeVisible();
 });

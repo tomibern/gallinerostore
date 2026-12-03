@@ -30,9 +30,10 @@ test("subir una foto a un bloque y verla en la home", async ({ page }) => {
 
   const [block] = await blocks(page);
   if (!block) {
-    await expect(page.locator("[data-home-block]")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Fotos de la home/ })).toHaveCount(0);
     return;
   }
+  await page.getByRole("button", { name: /^Fotos de la home/ }).click();
   const section = page.locator(`[data-home-block="${block.key}"]`);
   const slides = section.locator("[data-slide-id]");
   await expect(slides).toHaveCount(block.slides.length);
@@ -60,6 +61,7 @@ test("subir una foto a un bloque y verla en la home", async ({ page }) => {
 
   // Limpieza: se borra la foto subida.
   await page.goto("/admin/contenido");
+  await page.getByRole("button", { name: /^Fotos de la home/ }).click();
   const count = before.length + 1;
   await expect(slides).toHaveCount(count);
   await section.getByRole("button", { name: `Borrar la foto ${count}` }).click();

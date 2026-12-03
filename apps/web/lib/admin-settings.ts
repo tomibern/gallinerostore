@@ -65,3 +65,21 @@ export function insertAt(
 ): { value: string; cursor: number } {
   return { value: value.slice(0, start) + text + value.slice(end), cursor: start + text.length };
 }
+
+/**
+ * Las primeras palabras de un texto, en una línea, para el resumen de un desplegable
+ * cerrado. Corta en un espacio y agrega «…» si sobra; vacío, devuelve "".
+ */
+export function excerpt(text: string, max = 60): string {
+  const line = text.replace(/\s+/g, " ").trim();
+  if (line.length <= max) return line;
+  const cut = line.slice(0, max);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > max / 2 ? cut.slice(0, space) : cut).trimEnd()}…`;
+}
+
+/** El resumen de «Contacto»: el WhatsApp y el Instagram cargados, o «Sin cargar». */
+export function contactSummary(whatsapp: string, instagram: string | null): string {
+  const parts = [whatsapp.trim(), instagram?.trim() ? `@${instagram.trim()}` : ""].filter(Boolean);
+  return parts.length > 0 ? parts.join(" · ") : t("admin.settings.empty");
+}

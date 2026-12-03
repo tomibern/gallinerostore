@@ -67,6 +67,7 @@ test("destacar desde la fila y reordenar los destacados", async ({ page }, info)
 
   // Reordenar: el segundo sube un lugar y queda antes que el primero.
   await page.goto("/admin/contenido");
+  await page.getByRole("button", { name: /^Orden de destacados/ }).click();
   const order = page.locator("[data-featured-order]");
   await order.getByRole("button", { name: `Subir Destacado B ${stamp}` }).click();
   await order.getByRole("button", { name: "Guardar orden de destacados" }).click();

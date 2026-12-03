@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Collapsible } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -13,7 +14,7 @@ import {
   type MessageCase,
   type MessagePreview,
 } from "@/lib/admin-api";
-import { insertAt, type FieldErrors } from "@/lib/admin-settings";
+import { contactSummary, excerpt, insertAt, type FieldErrors } from "@/lib/admin-settings";
 import { t, type TextKey } from "@/lib/texts";
 import { cn } from "@/lib/utils";
 
@@ -145,7 +146,9 @@ function TemplateField({
 
   return (
     <div className="flex flex-col gap-2">
-      <Label htmlFor={id}>{name}</Label>
+      <Label htmlFor={id} className="sr-only">
+        {name}
+      </Label>
       <textarea
         ref={ref}
         id={id}
@@ -217,6 +220,9 @@ export function ContactSection({ instagram, onOrder }: { instagram: boolean; onO
   const [form, setForm] = useState<Form | null>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [status, setStatus] = useState<Status>({ kind: "idle" });
+  // Los desplegables abiertos. Arrancan todos cerrados.
+  const [open, setOpen] = useState<Set<string>>(new Set());
+  const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -271,10 +277,26 @@ export function ContactSection({ instagram, onOrder }: { instagram: boolean; onO
     } else if (result.status === "invalid") {
       setErrors(result.errors);
       setStatus({ kind: "invalid" });
+      // Se abre el desplegable de cada campo con error y se lleva el foco al primero.
+      setOpen((current) => new Set([...current, ...Object.keys(result.errors).map(panelOf)]));
+      requestAnimationFrame(() =>
+        formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
+      );
     } else {
       setStatus({ kind: "error" });
     }
   }
+
+  const panel = (key: string) => ({
+    open: open.has(key),
+    onOpenChange: (next: boolean) =>
+      setOpen((current) => {
+        const updated = new Set(current);
+        if (next) updated.add(key);
+        else updated.delete(key);
+        return updated;
+      }),
+  });
 
   const message =
     status.kind === "saved"
@@ -287,12 +309,18 @@ export function ContactSection({ instagram, onOrder }: { instagram: boolean; onO
 
   return (
     <form
+      ref={formRef}
       onSubmit={(event) => void handleSubmit(event)}
       noValidate
-      className="grid items-start gap-5 lg:grid-cols-2"
+      aria-label={t("admin.settings.formLabel")}
+      className="flex flex-col bg-surface px-4 pt-2 pb-5 md:px-6"
     >
-      <section className="flex flex-col gap-4 bg-surface p-6">
-        <h2 className="font-display text-2xl font-bold uppercase">{t("admin.contact.title")}</h2>
+      <Collapsible
+        title={t("admin.contact.title")}
+        summary={contactSummary(form.whatsapp, instagram ? form.instagram : null)}
+        className="border-b border-border"
+        {...panel("contact")}
+      >
         <div className={cn("grid gap-4", instagram && "sm:grid-cols-2")}>
           <ChannelField
             id="whatsapp"
@@ -316,27 +344,41 @@ export function ContactSection({ instagram, onOrder }: { instagram: boolean; onO
             />
           )}
         </div>
+      </Collapsible>
 
-        <h3 className="pt-2 font-display text-xl font-bold uppercase">
+      <div className="flex flex-col gap-0.5 pt-5 pb-1">
+        <h2 className="font-display text-2xl font-bold text-accent uppercase">
           {t("admin.messages.title")}
-        </h3>
+        </h2>
         <Hint>{t("admin.messages.hint")}</Hint>
-        {cases.map((messageCase) => (
+      </div>
+      {cases.map((messageCase) => (
+        <Collapsible
+          key={messageCase}
+          data-template={messageCase}
+          title={t(`admin.messages.case.${messageCase}` as TextKey)}
+          summary={excerpt(form.templates[messageCase]) || t("admin.settings.empty")}
+          className="border-b border-border"
+          {...panel(`message_templates.${messageCase}`)}
+        >
           <TemplateField
-            key={messageCase}
             messageCase={messageCase}
             value={form.templates[messageCase]}
             variables={settings.message_variables[messageCase] ?? []}
             error={errors[`message_templates.${messageCase}`]}
             onChange={(value) => update({ templates: { ...form.templates, [messageCase]: value } })}
           />
-        ))}
-      </section>
+        </Collapsible>
+      ))}
 
-      <div className="flex flex-col gap-5">
-        {onOrder && (
-          <section className="flex flex-col gap-4 bg-surface p-6">
-            <h2 className="font-display text-2xl font-bold uppercase">{t("admin.notice.title")}</h2>
+      {onOrder && (
+        <Collapsible
+          title={t("admin.notice.title")}
+          summary={excerpt(form.onOrderNotice) || t("admin.notice.empty")}
+          className="mt-4 border-y border-border"
+          {...panel("on_order_notice")}
+        >
+          <div className="flex flex-col gap-2">
             <Label htmlFor="on-order-notice">{t("admin.notice.label")}</Label>
             <textarea
               id="on-order-notice"
@@ -353,25 +395,32 @@ export function ContactSection({ instagram, onOrder }: { instagram: boolean; onO
             />
             <FieldError id="on-order-notice-error" error={errors.on_order_notice} />
             <Hint id="on-order-notice-hint">{t("admin.notice.hint")}</Hint>
-          </section>
+          </div>
+        </Collapsible>
+      )}
+
+      <div className="flex flex-col items-end gap-2 pt-5">
+        <Button type="submit" disabled={status.kind === "saving"}>
+          {status.kind === "saving" ? t("admin.settings.saving") : t("admin.settings.save")}
+        </Button>
+        {message && (
+          <p
+            role={status.kind === "saved" ? "status" : "alert"}
+            className={cn(
+              "text-sm font-semibold",
+              status.kind === "saved" ? "text-ok" : "text-error",
+            )}
+          >
+            {message}
+          </p>
         )}
-        <div className="flex flex-col items-end gap-2">
-          <Button type="submit" disabled={status.kind === "saving"}>
-            {status.kind === "saving" ? t("admin.settings.saving") : t("admin.settings.save")}
-          </Button>
-          {message && (
-            <p
-              role={status.kind === "saved" ? "status" : "alert"}
-              className={cn(
-                "text-sm font-semibold",
-                status.kind === "saved" ? "text-ok" : "text-error",
-              )}
-            >
-              {message}
-            </p>
-          )}
-        </div>
       </div>
     </form>
   );
+}
+
+/** El desplegable donde está un campo: el de su plantilla, el aviso o el contacto. */
+function panelOf(field: string): string {
+  if (field.startsWith("message_templates.") || field === "on_order_notice") return field;
+  return "contact";
 }

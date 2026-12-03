@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Collapsible } from "@/components/ui/collapsible";
 import {
   deleteHomeSlide,
   getHomeBlocks,
@@ -299,18 +300,21 @@ export function HomeSlidesSection() {
   };
 
   return (
-    <section aria-labelledby="home-slides-title" className="flex flex-col gap-6 bg-surface p-6">
-      <div className="flex flex-col gap-1">
-        <h2 id="home-slides-title" className="font-display text-2xl font-bold uppercase">
-          {t("admin.slides.title")}
-        </h2>
-        <span className="text-xs leading-snug text-muted">
-          {t("admin.slides.hint", { max: String(MAX_SLIDES) })}
-        </span>
-      </div>
+    <Collapsible
+      headingLevel={2}
+      title={t("admin.slides.title")}
+      summary={t("admin.slides.summary", {
+        count: String(blocks.reduce((total, block) => total + block.slides.length, 0)),
+      })}
+      className="bg-surface px-4 pt-2 md:px-6"
+      panelClassName="flex flex-col gap-6"
+    >
+      <span className="text-xs leading-snug text-muted">
+        {t("admin.slides.hint", { max: String(MAX_SLIDES) })}
+      </span>
       {blocks.map((block) => (
         <BlockSlides key={block.key} block={block} onUnauthorized={toLogin} />
       ))}
-    </section>
+    </Collapsible>
   );
 }

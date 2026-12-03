@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ValidationError } from "@catalog/api-client";
 
-import { fieldErrors, fieldKey, insertAt } from "./admin-settings";
+import { contactSummary, excerpt, fieldErrors, fieldKey, insertAt } from "./admin-settings";
 import { t } from "./texts";
 
 // El OpenAPI no tipa `ctx` (un objeto cualquiera): el test lo arma como lo manda la API.
@@ -70,5 +70,43 @@ describe("insertAt", () => {
       cursor: 11,
     });
     expect(insertAt("Hola XX", "{product}", 5, 7)).toEqual({ value: "Hola {product}", cursor: 14 });
+  });
+});
+
+describe("excerpt", () => {
+  it("deja igual un texto corto, en una sola línea", () => {
+    expect(excerpt("Hola,\n  ¿tenés el {size}?")).toBe("Hola, ¿tenés el {size}?");
+  });
+
+  it("corta un texto largo en un espacio y agrega «…»", () => {
+    const text = "Hola, quería consultar por la camiseta {product} en talle {size}, gracias";
+    expect(excerpt(text, 40)).toBe("Hola, quería consultar por la camiseta…");
+  });
+
+  it("corta en seco una palabra larguísima", () => {
+    expect(excerpt("a".repeat(80), 10)).toBe(`${"a".repeat(10)}…`);
+  });
+
+  it("vacío o solo espacios da vacío", () => {
+    expect(excerpt("   \n ")).toBe("");
+  });
+});
+
+describe("contactSummary", () => {
+  it("muestra el WhatsApp y el Instagram con su @", () => {
+    expect(contactSummary("5491112345678", "tienda")).toBe("5491112345678 · @tienda");
+  });
+
+  it("muestra solo lo cargado", () => {
+    expect(contactSummary("5491112345678", "")).toBe("5491112345678");
+    expect(contactSummary("", "tienda")).toBe("@tienda");
+  });
+
+  it("sin Instagram (apagado) muestra solo el WhatsApp", () => {
+    expect(contactSummary("5491112345678", null)).toBe("5491112345678");
+  });
+
+  it("sin nada dice que no está cargado", () => {
+    expect(contactSummary(" ", null)).toBe(t("admin.settings.empty"));
   });
 });
