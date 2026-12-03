@@ -60,7 +60,7 @@ jobs:
       - run: npm ci
       - name: Build y deploy
         run: >-
-          npx --yes netlify-cli@27.22.0 deploy --build --prod
+          npx --yes netlify-cli@27.22.0 deploy --prod
           --filter @catalog/web --site "$NETLIFY_SITE_ID"
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}

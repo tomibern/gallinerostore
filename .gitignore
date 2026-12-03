@@ -38,3 +38,6 @@ apps/web/next-env.d.ts
 apps/web/public/brand/
 apps/web/lib/brand.generated.json
 apps/web/lib/texts/overrides.generated.json
+
+# Build local de Netlify
+.netlify/
