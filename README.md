@@ -5,6 +5,7 @@ Catálogo web de indumentaria de fútbol donde cada consulta termina en WhatsApp
 - Alcance, modelo de datos y decisiones: [docs/discovery.md](docs/discovery.md)
 - Glosario: [GLOSSARY.md](GLOSSARY.md)
 - Decisiones de arquitectura: [docs/adr/](docs/adr/)
+- Versiones del núcleo: [CHANGELOG.md](CHANGELOG.md)
 - Deploy a producción: [docs/deploy.md](docs/deploy.md)
 - Crear un cliente nuevo (`make setup`): [docs/new-client.md](docs/new-client.md)
 - Qué se personaliza por cliente: [docs/customization.md](docs/customization.md)
